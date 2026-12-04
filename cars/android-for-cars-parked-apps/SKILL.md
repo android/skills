@@ -13,7 +13,7 @@ description: Adapt existing Android video streaming apps, games, and web browser
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-07'
+  last-updated: '2026-12-01'
   keywords:
   - Android Auto
   - Android Automotive OS
@@ -150,11 +150,12 @@ class CarAwarePlayer(context: Context) :
     ForwardingSimpleBasePlayer(ExoPlayer.Builder(context).build()) {
     private var shouldPreventPlay = false
     private var pausedByUxRestrictions = false
+    private lateinit var car: Car
     private lateinit var carUxRestrictionsManager: CarUxRestrictionsManager
 
     init {
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
-            val car = Car.createCar(context)
+            car = Car.createCar(context)
             carUxRestrictionsManager =
                 car.getCarManager(Car.CAR_UX_RESTRICTION_SERVICE) as CarUxRestrictionsManager
             shouldPreventPlay =
@@ -189,6 +190,9 @@ class CarAwarePlayer(context: Context) :
     override fun handleRelease(): ListenableFuture<*> {
         if (::carUxRestrictionsManager.isInitialized) {
             carUxRestrictionsManager.unregisterListener()
+        }
+        if (::car.isInitialized) {
+            car.disconnect()
         }
         return super.handleRelease()
     }
@@ -230,13 +234,24 @@ biometric hardware):
 ```kotlin
 val keyguardManager = context.getSystemService<KeyguardManager>()
 val isDeviceSecure = keyguardManager?.isDeviceSecure == true
-lateinit var biometricPrompt: BiometricPrompt
 
 if (!isDeviceSecure) {
     context.startActivity(
         Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     )
 } else {
+    val biometricPrompt = BiometricPrompt(
+        activity,
+        ContextCompat.getMainExecutor(context),
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(
+                result: BiometricPrompt.AuthenticationResult
+            ) {
+                super.onAuthenticationSucceeded(result)
+                // Proceed with syncing or accessing sensitive data
+            }
+        }
+    )
     val promptInfo = BiometricPrompt.PromptInfo.Builder()
         .setTitle(context.getString(R.string.auth_title))
         .setSubtitle(context.getString(R.string.sync_data_to_car_notice))

@@ -150,7 +150,7 @@ public class StackState(@IntRange(from = 0) initialTopItem: Int = 0) : Scrollabl
     internal val layoutInfoInternal = StackLayoutInfoImpl(pagerState, topItemState)
 
     private var hasFocus: Boolean = false
-    private var focusedItem: Int = initialTopItem
+    private var focusedKey: Any? = null
 
     /**
      * Scroll (jump immediately) to a given [item] index.
@@ -217,20 +217,27 @@ public class StackState(@IntRange(from = 0) initialTopItem: Int = 0) : Scrollabl
     /** Callback for top-level (pager-level) focus state changes. */
     internal fun onTopLevelFocusChanged(focusState: FocusState) {
         hasFocus = focusState.hasFocus
+        if (!hasFocus) focusedKey = null
     }
 
-    /** Callback for item-level focus state changes for the item at [index]. */
-    internal fun onItemFocusChanged(index: Int, focusState: FocusState) {
-        if (focusState.isFocused) focusedItem = index
+    /** Callback for item-level focus state changes for the item with [key]. */
+    internal fun onItemFocusChanged(key: Any, focusState: FocusState) {
+        if (focusState.hasFocus) focusedKey = key
     }
 
     /**
      * Moves focus to [index] either to the current top item or the next item depending on whether
-     * the top item has moved past [FocusMoveThreshold] and if the item is not already in focus.
+     * the top item has moved past [FocusMoveThreshold] and if the item with [key] is not already in
+     * focus and matches [getKey] at [index].
      *
      * If the stack doesn't already have focus, the auto focus logic doesn't apply.
      */
-    internal fun notifyAutoFocus(index: Int, focusRequester: FocusRequester) {
+    internal fun notifyAutoFocus(
+        index: Int,
+        key: Any,
+        focusRequester: FocusRequester,
+        getKey: (index: Int) -> Any?,
+    ) {
         if (!hasFocus) {
             // Do not move focus if the stack doesn't already have focus.
             return
@@ -246,8 +253,13 @@ public class StackState(@IntRange(from = 0) initialTopItem: Int = 0) : Scrollabl
             return
         }
 
-        if (intendedFocusedItem == focusedItem) {
+        if (key == focusedKey) {
             // No need to move focus if the intended focused item is already in focus.
+            return
+        }
+
+        if (getKey(intendedFocusedItem) != key) {
+            // Ignore stale callbacks from items whose index has not been updated yet.
             return
         }
 

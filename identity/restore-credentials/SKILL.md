@@ -9,7 +9,7 @@ description: Provides knowledge and workflows to implement Android's Restore Cre
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-10'
+  last-updated: '2026-12-02'
   keywords:
   - Credential Manager
   - Restore Credentials
@@ -95,23 +95,25 @@ the user of the [Backend Guidelines](#backend-guidelines) once you're done.
 
 ## Version compatibility
 
-Credential Manager's Restore Credentials works on devices running Android 9 (API
-level 28) and higher, Google Play services (GMS) core version `242200000`
+Credential Manager's Restore Credentials works on devices running Android 9
+(API level 28) and higher, Google Play services (GMS) core version `242200000`
 (v24.22) or higher, and version `1.5.0` or higher of the `androidx.credentials`
-library. On devices without Google Play services or with an older GMS version,
-catch `CreateCredentialProviderConfigurationException` and
-`GetCredentialProviderConfigurationException` so your app falls back gracefully
-to standard sign-in.
+library. On devices without Google Play services or with a lower GMS version,
+catch
+[`CreateCredentialProviderConfigurationException`](https://developer.android.com/reference/androidx/credentials/exceptions/CreateCredentialProviderConfigurationException) and
+[`GetCredentialProviderConfigurationException`](https://developer.android.com/reference/androidx/credentials/exceptions/GetCredentialProviderConfigurationException) so your app falls back
+gracefully to standard sign-in.
 
 ## Prerequisites
 
-Configure a WebAuthn [relying party server](#backend-guidelines) similar to the server for
-[passkeys](#dos-and-donts). If you already have a [server](#two-tier-restoration-architecture) set up to handle authentication
-with passkeys, you can reuse the same WebAuthn registration and assertion
-endpoints for restore keys.
+Set up a WebAuthn [relying party server](#backend-guidelines) similar to a [passkeys](#dos-and-donts) relying
+party server. If you already operate a WebAuthn [server](#two-tier-restoration-architecture) for
+passkeys, you can reuse the same cryptographic verification library and
+endpoints for restore keys while applying the [server-side architecture and key
+lifecycle guidelines](#server-side-guidelines).
 
 > [!NOTE]
-> **Note:** While the server-side cryptographic validation is the same for passkeys and restore keys, your client-side app can support restore keys without supporting user-facing passkeys. Store restore keys with a distinct credential flag in your backend database so they don't appear in user-facing passkey management screens.
+> **Note:** While server-side verification uses WebAuthn, your client app can support restore keys without supporting user-facing passkeys. Store restore keys with a distinct credential flag in your backend database so they don't appear in user-facing passkey management screens. Because restore keys work independently of your primary authentication method (such as passwords, OTP, or Sign in with Google), you don't need to change your app's existing sign-in UI.
 
 ## Dependencies
 
@@ -135,44 +137,77 @@ dependencies {
 }
 ```
 
-Restore Credentials is available from version `1.5.0` and higher of the
-`androidx.credentials` library. However, it's recommended to use the latest
-stable versions of the dependencies where possible.
+Restore Credentials is available in version `1.5.0` and higher of the
+`androidx.credentials` library. We recommend using the latest stable version of
+the dependencies where possible.
 
-### How `android:allowBackup` affects Restore Credentials
+## Background restoration and foreground fallback
+
+To deliver a zero-tap sign-in experience across both cloud backups and cable or
+Wi-Fi Direct device-to-device (D2D) transfers, we recommend restoring
+credentials silently in the background with a foreground fallback:
+
+- **Tier 1: Background restoration (`BackupAgent.onRestoreFinished()`,
+  recommended)**: Executes automatically in the background during device setup immediately after app data is restored. Restoring the user's session here signs the user in before they open your app for the first time, enabling immediate background sync and push notification delivery.
+- **Tier 2: Foreground fallback (Launcher `Activity.onCreate()`)** : Executes when the user launches your app for the first time on the new device if no active session exists yet. Include this as a fallback in case background restoration fails to complete (for example, if the device was offline during setup or transferred without an app data backup), or if your app keeps `android:allowBackup="false"`.
+
+Check your `AndroidManifest.xml` for [`android:allowBackup`](references/android/guide/topics/manifest/application-element.md) before choosing which tiers to implement:
+
+| `android:allowBackup` in `AndroidManifest.xml` | Required restoration tiers | Manifest configuration rules |
+|---|---|---|
+| `android:allowBackup="true"` (default) | Implement both Tier 1 (`BackupAgent`) and Tier 2 (`Activity.onCreate()`) | If you add a new `BackupAgent` subclass to an app that didn't previously define one, also set `android:fullBackupOnly="true"` in `<application>` to preserve Auto Backup behavior. |
+| `android:allowBackup="false"` | Implement Tier 2 (`Activity.onCreate()`) only | Don't change `android:allowBackup` to `"true"` and don't register a `BackupAgent` if your app intentionally disables app data backup. |
+
+> [!IMPORTANT]
+> **Important:** Don't flip an intentional `android:allowBackup="false"` to `"true"` in `AndroidManifest.xml`, and don't add `android:fullBackupOnly="true"` if your app already defines an existing custom key-value `BackupAgent`, because doing so disables your existing `onBackup()` and `onRestore()` callbacks.
+
+### How android:allowBackup affects key transfer and testing
 
 The [`android:allowBackup`](references/android/guide/topics/manifest/application-element.md) manifest attribute controls app data backup,
-which interacts with Restore Credentials in three distinct ways:
+which interacts with Restore Credentials in the following ways:
 
-- **Restore key transfer (`allowBackup` independent)** : Google Play services transfers the `RestoreCredential` key pair using end-to-end encrypted cloud backup or local device-to-device (D2D) transfer regardless of whether `android:allowBackup` is `true` or `false`. For D2D transfers, the restore key always transfers; the only condition under which it isn't transferred is during a cloud backup when the user has opted out of cloud backup in Android Settings.
-- **Background restoration in `BackupAgent` (requires
-  `android:allowBackup="true"`)** : Silent background sign-in before the user opens the app on the new device (`BackupAgent.onRestoreFinished()`) only runs when `android:allowBackup="true"` and `android:backupAgent` are configured in your manifest. If `android:allowBackup="false"`, restore the session when the user first launches your main `Activity`. You can also implement both approaches to make restoration more robust.
-- **Android Studio Cloud Backup testing (requires
-  `android:allowBackup="true"`)** : Testing the **Cloud** backup type in Android Studio's Backup and Restore tool requires `android:allowBackup="true"`, whereas **Device to Device** testing works regardless of `allowBackup`.
+- **Restore key transfer (`allowBackup` independent)** : Google Play services transfers the `RestoreCredential` key pair using end-to-end encrypted cloud backup or local D2D transfer regardless of whether `android:allowBackup` is `true` or `false`. For D2D transfers, the restore key always transfers; for cloud backups, the only condition under which it doesn't transfer is when the user has opted out of cloud backup in Android Settings or lacks encrypted backup enrollment.
+- **Android Studio Backup and Restore testing** : Testing the **Cloud** backup type in Android Studio's Backup and Restore tool requires `android:allowBackup="true"`, whereas **Device to Device** testing works regardless of `allowBackup`.
 
 ## Overview
 
-Restore Credentials follows a three-stage lifecycle across the user's previous
-and new devices:
+The following steps summarize the high-level workflow for implementing Restore
+Credentials across your client app and backend server:
 
-1. [**Create a restore key on the previous device**](#create-restore-key): After the user signs in (or on app startup if the user is already signed in and no restore key is recorded in local storage), fetch creation options from your relying party server and call `credentialManager.createCredential()`.
-2. [**Sign in with the restore key on the new device**](#sign-restore): Retrieve the transferred `RestoreCredential` using a two-tier strategy: first silently in `BackupAgent.onRestoreFinished()` (when `android:allowBackup="true"`) so background sync and push notifications resume immediately, and second as a fallback in your launcher `Activity.onCreate()` on first app launch.
-3. [**Delete the restore key on sign-out**](#delete-restore): When the user signs out or their session is invalidated by the server, call `credentialManager.clearCredentialState()` with `ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)` and clear your local sync flag.
+1. [**Create a restore key**](#create-restore-key):
+   1. [**Instantiate Credential Manager**](#implementation-guide): Create a `CredentialManager` object.
+   2. [**Get credential creation options from your app server**](https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API): Fetch WebAuthn `PublicKeyCredentialCreationOptions` JSON from your server.
+   3. [**Create the restore key**](https://w3c.github.io/webauthn/#dictdef-publickeycredentialcreationoptionsjson): Call `createCredential()` (encapsulated in a dedicated helper across sign-in and `Activity.onCreate()`) with `isCloudBackupEnabled = true` and fall back to `isCloudBackupEnabled = false` if `E2eeUnavailableException` is thrown.
+   4. [**Handle the credential creation response**](https://w3c.github.io/webauthn/#dictdef-publickeycredentialrequestoptionsjson): Send `CreateRestoreCredentialResponse.responseJson` to your app server and record your local sync marker in [`Context.getNoBackupFilesDir()`](https://developer.android.com/reference/android/content/Context#getNoBackupFilesDir()).
+2. [**Sign in with a restore key**](#sign-restore):
+   1. [**Get credential retrieval options from your app server**](#get-credential-retrieval): Fetch unauthenticated WebAuthn `PublicKeyCredentialRequestOptions` JSON from your server.
+   2. [**Get the restore key**](#get-restore): Call `getCredential()` through a shared retrieval helper synchronously in `BackupAgent.onRestoreFinished()` (Tier 1, recommended) and as a fallback on first launch in `Activity.onCreate()` (Tier 2).
+   3. [**Handle the sign-in response**](#handle-sign-in): Cast the returned credential to `RestoreCredential`, verify `authenticationResponseJson` on your server, and refresh push notification tokens.
+3. [**Delete a restore key**](#delete-restore): Perform a dual clear with `clearCredentialState()` (`ClearCredentialStateRequest()` and `ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL`) and delete your local sync marker from `Context.getNoBackupFilesDir()` whenever the user signs out or when a session is invalidated remotely, paired with server-side credential ID deactivation.
+4. [**Server-side architecture and key lifecycle guidelines**](#server-side-guidelines): Configure your relying party server to differentiate restore keys from passkeys, support `1:N` multidevice mapping with preserved `credId` rewrapping, and enforce authoritative server-side `credId` revocation.
 
 ## Create a restore key
 
-Your app should cover all cases of a user signing in to ensure active users have
-a restore key created. Create the restore key in the following scenarios:
+Cover all signed-in user journeys so that both newly authenticating users and
+existing signed-in users upgrading to your updated app version have a restore
+key created:
 
-- If the user is signed in and a restore key isn't already created (such as in the `onCreate()` method for the main `Activity`).
-- When the user is signing in or completing a new account registration flow.
+- **During sign-in or sign-up**: Create the restore key immediately after the user completes authentication or registration.
+- **On app launch for already signed-in users** : In your main `Activity.onCreate()`, if the user is already signed in and a restore key hasn't been created yet on this device, create one silently in the background.
+
+Because restore key creation runs both after sign-in and in
+`Activity.onCreate()`, encapsulate key creation in a dedicated helper function
+so you don't duplicate request and fallback logic.
 
 To avoid calling `createCredential()` on every app launch, store a local sync
-flag such as `has_synced_restore_credential` inside local storage. Don't store
-this flag in default backed-up `SharedPreferences` or `DataStore` unless that
-file is excluded in `data_extraction_rules.xml`; otherwise, Auto Backup copies
-`has_synced_restore_credential = true` onto the new device and prevents the new
-device from generating or rotating its own restore key.
+flag such as `has_synced_restore_credential` inside
+[`Context.getNoBackupFilesDir()`](https://developer.android.com/reference/android/content/Context#getNoBackupFilesDir())---for example, using a marker `File` or a
+Jetpack `DataStore` file in `context.noBackupFilesDir`. Android automatically
+excludes `getNoBackupFilesDir()` from Auto Backup without requiring custom
+`data_extraction_rules.xml` rules. Don't store this flag in default
+`SharedPreferences` or a backed-up `DataStore` directory; otherwise, Auto
+Backup copies `has_synced_restore_credential = true` onto the new device and
+prevents the new device from generating or rotating its own restore key.
 
 > [!NOTE]
 > **Note:** A restore key is tied to an application's unique package name. If your organization's main app and sub-apps have different package names, create a separate restore key for each app.
@@ -189,7 +224,7 @@ private val credentialManager = CredentialManager.create(context)
 
 ### Get credential creation options from your app server
 
-Use a FIDO-compliant library in your app server to send your client app the
+Use a FIDO2 or WebAuthn-compliant library on your app server to generate
 `PublicKeyCredentialCreationOptions` JSON required to create the restore
 credential. For more information about the server-side implementation, see
 [Server-side guidance](https://developers.google.com/identity/passkeys/developer-guides/server-registration).
@@ -229,17 +264,20 @@ The creation options JSON follows the same structure as passkey registration:
 }
 ```
 
-Ensure that your creation options JSON meets these requirements:
+Make sure your creation options JSON meets these requirements:
 
-- `challenge` and `user.id`: Encode both values as unpadded Base64URL strings (replacing `+` with `-`, `/` with `_`, and stripping trailing `=`). Standard Base64 characters or raw integer IDs cause `CreateRestoreCredentialDomException` or `IllegalArgumentException`.
+- `challenge` and `user.id`: Encode both values as unpadded Base64URL strings (replacing `+` with `-`, `/` with `_`, and stripping trailing `=`), where `user.id` decodes to `1` to `64` bytes. Standard Base64 characters, raw integer IDs, or a `user.id` outside the 1-64 byte range cause [`CreateRestoreCredentialDomException`](https://developer.android.com/reference/androidx/credentials/exceptions/restorecredential/CreateRestoreCredentialDomException) or `IllegalArgumentException`.
 - `rp.id`: Set to your relying party's domain (for example, `example.com`).
-- `pubKeyCredParams`: Include `{"type": "public-key", "alg": -7}` (ES256) and `{"type": "public-key", "alg": -257}` (RS256).
+- `pubKeyCredParams`: Include `{"type": "public-key", "alg": -7}` (`ES256`), because Google Play services generates ECDSA P-256 (`ES256`) restore keys (you can also include `{"type": "public-key", "alg": -257}` for `RS256` server compatibility).
 
 ### Create the restore key
 
-After receiving the public key creation options JSON from your server, wrap the
-JSON in a [`CreateRestoreCredentialRequest`](https://developer.android.com/reference/androidx/credentials/CreateRestoreCredentialRequest) object and call
-[`createCredential()`](https://developer.android.com/reference/androidx/credentials/CredentialManager#createCredential(android.content.Context,androidx.credentials.CreateCredentialRequest)) on the `CredentialManager` object.
+Wrap the server's `requestJson` in a [`CreateRestoreCredentialRequest`](https://developer.android.com/reference/androidx/credentials/CreateRestoreCredentialRequest)
+object and call [`credentialManager.createCredential()`](https://developer.android.com/reference/androidx/credentials/CredentialManager#createCredential(android.content.Context,androidx.credentials.CreateCredentialRequest)). Attempt creation
+with `isCloudBackupEnabled = true` first, and catch
+[`E2eeUnavailableException`](https://developer.android.com/reference/androidx/credentials/exceptions/restorecredential/E2eeUnavailableException) to retry with `isCloudBackupEnabled = false`
+so local D2D transfers remain supported even on devices without cloud backup or
+a knowledge-factor screen lock:
 
 ```kotlin
 // requestJson contains the credential creation options sent by the server
@@ -264,43 +302,41 @@ val response = try {
     should be backed up to the cloud. By default, this flag is `true`. This
     field has these values:
 
-    - `true`: (**Recommended**) This value enables the backup of restore keys to the cloud if the user has Google Backup and end-to-end encryption, such as a screen lock, enabled.
-    - `false`: This value saves the key locally and not in the cloud. The key is not available on the new device if the user chooses to restore from the cloud, but it still transfers during a local cable or Wi-Fi device-to-device (D2D) setup.
+    - `true`: (**Recommended**) Enables backing up the restore key to the cloud with end-to-end encryption when the user has Android data backup and a knowledge-factor screen lock (PIN, pattern, or password) enabled.
+    - `false`: Saves the restore key locally on the device without backing it up to the cloud. The key can transfer over a direct device-to-device (D2D) setup connection, but isn't available if the user restores from a cloud backup only.
 
   > [!CAUTION]
-  > **Caution:** Set `isCloudBackupEnabled` to `true` on your initial call, and fall back to `isCloudBackupEnabled = false` only if `E2eeUnavailableException` is thrown. If the user disabled cloud backup (or `isCloudBackupEnabled` is `false`) and later restores from a cloud backup, the call to retrieve the restore key fails. Users who restore your app with a cloud backup don't receive the restore key and aren't automatically signed in.
+  > **Caution:** Try `isCloudBackupEnabled = true` first and fall back to `false` only when `E2eeUnavailableException` is thrown. If cloud backup is disabled unconditionally and the user restores from a cloud backup, the call to retrieve the restore key fails and the user isn't automatically signed in.
 
 ### Handle the credential creation response
 
-The Credential Manager API returns a response of type
-[`CreateRestoreCredentialResponse`](https://developer.android.com/reference/androidx/credentials/CreateRestoreCredentialResponse). This response holds the public key
-credential registration response in [JSON format](https://w3c.github.io/webauthn/#authenticatorattestationresponse).
-
-Send `response.registrationResponseJson` from your app to your relying party
-server to verify and store the public key alongside the user's account, and then
-record your local sync marker in local storage. For more information about
-server-side verification, see [the guidance for passkeys](references/android/identity/passkeys/create-passkeys.md).
+`createCredential()` returns a [`CreateRestoreCredentialResponse`](https://developer.android.com/reference/androidx/credentials/CreateRestoreCredentialResponse)
+containing `responseJson` in the standard WebAuthn
+[`AuthenticatorAttestationResponse` JSON format](https://w3c.github.io/webauthn/#authenticatorattestationresponse). Send
+`response.responseJson` to your relying party server to verify and store the
+public key and credential ID (`credId`) associated with the user's account, and
+then record your local sync marker in `context.noBackupFilesDir`. For more
+information about server-side verification, see [the guidance for passkeys](references/android/identity/passkeys/create-passkeys.md).
 
 During the restore key creation process, handle these exceptions:
 
-- [`CreateRestoreCredentialDomException`](https://developer.android.com/reference/androidx/credentials/exceptions/restorecredential/CreateRestoreCredentialDomException): This exception occurs if `requestJson` is invalid and doesn't follow the WebAuthn format for [`PublicKeyCredentialCreationOptionsJSON`](https://w3c.github.io/webauthn/#dictdef-publickeycredentialcreationoptionsjson).
-- [`E2eeUnavailableException`](https://developer.android.com/reference/androidx/credentials/exceptions/restorecredential/E2eeUnavailableException): This exception occurs if `isCloudBackupEnabled` is `true`, but the user's device doesn't have data backup or end-to-end encryption, such as a screen lock.  
-  To ensure that Restore Credentials are created for local device-to-device (D2D) transfers even when cloud E2EE is unavailable, catch `E2eeUnavailableException` and immediately retry `createCredential()` with `CreateRestoreCredentialRequest(requestJson, isCloudBackupEnabled = false)`.
-- `IllegalArgumentException`: This exception occurs if `requestJson` is empty, isn't valid JSON, or doesn't have a valid Base64URL-encoded `user.id` that conforms to the WebAuthn [specifications](https://w3c.github.io/webauthn/#dictdef-publickeycredentialcreationoptionsjson).
+- [`CreateRestoreCredentialDomException`](https://developer.android.com/reference/androidx/credentials/exceptions/restorecredential/CreateRestoreCredentialDomException): Thrown if `requestJson` is invalid and doesn't follow the WebAuthn format for [`PublicKeyCredentialCreationOptionsJSON`](https://w3c.github.io/webauthn/#dictdef-publickeycredentialcreationoptionsjson).
+- [`E2eeUnavailableException`](https://developer.android.com/reference/androidx/credentials/exceptions/restorecredential/E2eeUnavailableException): Thrown if `isCloudBackupEnabled` is `true`, but the user's device doesn't have Android cloud backup or a knowledge-factor screen lock (PIN, pattern, or password) enabled. Catch this exception and call `createCredential()` again with `isCloudBackupEnabled` set to `false`.
+- `IllegalArgumentException`: Thrown if `requestJson` is empty, isn't valid JSON, or doesn't have a valid Base64URL-encoded `user.id` that conforms to the WebAuthn [specifications](https://w3c.github.io/webauthn/#dictdef-publickeycredentialcreationoptionsjson).
 
 ## Sign in with a restore key
 
-Use Restore Credentials to silently sign in the user during the device setup
-process.
+When the user sets up a new device, retrieve the restore key to silently
+authenticate the user without showing a sign-in prompt.
 
-### Get credential retrieval options from the app server
+### Get credential retrieval options from your app server
 
 Before calling `getCredential()` on the new device, request a WebAuthn
-`PublicKeyCredentialRequestOptions` JSON challenge from your app server. Because
-the app on the new device doesn't yet know which user is signing in, this
-endpoint must be **unauthenticated** (userless discovery). For related server
-guidance, see [Sign in with a passkey](references/android/identity/passkeys/sign-in-with-passkeys.md) and the [server-side authentication
-guide](https://developers.google.com/identity/passkeys/developer-guides/server-authentication#create_credential_request_options).
+`PublicKeyCredentialRequestOptions` JSON challenge (`authenticationJson`) from
+your app server. Because the app on the new device doesn't yet know which user
+is signing in, this endpoint must be **unauthenticated** (userless discovery).
+For related passkey guidance, see [Sign in with a passkey](references/android/identity/passkeys/sign-in-with-passkeys.md) and the
+[server-side authentication guide](https://developers.google.com/identity/passkeys/developer-guides/server-authentication#create_credential_request_options).
 
 The retrieval options JSON has the following structure:
 
@@ -314,31 +350,22 @@ The retrieval options JSON has the following structure:
 
 Configure the retrieval options JSON on your server as follows:
 
-- `allowCredentials`: Omit this field or pass an empty array (`[]`) because the user's account isn't known before restoration. After `getCredential()` returns, your server identifies the user from the `response.userHandle` field (which matches the `user.id` registered during creation) and looks up the public key by `id` (`credentialId`).
+- `allowCredentials`: Omit this field or pass an empty array (`[]`) because the user's account isn't known before restoration. After `getCredential()` returns, your server identifies the user from the `response.userHandle` field (which matches the `user.id` registered during creation) and looks up the public key by `id` (`credId`).
 - `userVerification`: Set to `"discouraged"` (or `"preferred"`). Because Restore Credentials runs silently without biometric or screen-lock UI, Android overrides `"required"` to `"discouraged"`, and the authenticator data returned to your server has the User Verified (`uv`) flag set to `false`. Configure your WebAuthn server verifier to accept `uv = false` for restore key assertions.
 
 ### Get the restore key
 
-To get the restore key on the new device, wrap the server's `requestJson` in a
-`GetRestoreCredentialOption` inside a `GetCredentialRequest` and call
-`getCredential()` on the `CredentialManager` object.
+Wrap the server's `authenticationJson` in a `GetRestoreCredentialOption` inside
+a `GetCredentialRequest` and call `getCredential()` on the `CredentialManager`
+object.
 
 > [!CAUTION]
 > **Caution:** Don't combine `GetRestoreCredentialOption` with any other `CredentialOption` (such as `GetPublicKeyCredentialOption` or `GetPasswordOption`) in the same `GetCredentialRequest`. Passing multiple options with `GetRestoreCredentialOption` throws an `IllegalArgumentException`.
 
-Implement a **two-tier restoration strategy** so users are signed in whether or
-not background app data restore runs:
-
-- **Tier 1 (Background restore in `BackupAgent.onRestoreFinished()`)** : If app data backup is enabled (`android:allowBackup="true"`), subclass [`BackupAgent`](https://developer.android.com/reference/android/app/backup/BackupAgent) and override [`onRestoreFinished()`](https://developer.android.com/reference/android/app/backup/BackupAgent#onRestoreFinished()) (don't use `onRestore()`, which is only called for legacy key-value backups). Because `onRestoreFinished()` is synchronous and `getCredential()` is a Kotlin `suspend` function, bridge the call using `runBlocking(Dispatchers.IO)`. Catch `NoCredentialException` quietly when no restore key is present.
-- **Tier 2 (Foreground fallback in launcher `Activity.onCreate()`)** : On the first app launch when no local session exists, call `getCredential()` from `lifecycleScope` before showing your login screen. This handles apps with `android:allowBackup="false"` and recovers if the device was offline when `onRestoreFinished()` ran.
-
-If you add a new `BackupAgent` to an app that already uses Auto Backup with
-`android:allowBackup="true"`, also set `android:fullBackupOnly="true"` on the
-`<application>` element in `AndroidManifest.xml` so Android continues using
-Auto Backup instead of switching to legacy key-value backup.
-
-> [!IMPORTANT]
-> **Important:** Push notifications aren't automatically restored when credentials are retrieved. Inside `BackupAgent.onRestoreFinished()` (or immediately after Tier-2 sign-in), fetch a fresh Firebase Cloud Messaging (FCM) registration token using `FirebaseMessaging.getInstance().token.await()` and register it with your backend so background notifications resume before the user opens the app.
+Encapsulate credential retrieval in a shared `suspend` function (such as
+`getRestoreKey()`) so you can invoke it from both
+[`BackupAgent.onRestoreFinished()`](https://developer.android.com/reference/android/app/backup/BackupAgent#onRestoreFinished()) (Tier 1) and your launcher
+`Activity.onCreate()` (Tier 2):
 
 ```kotlin
     suspend fun getRestoreKey(
@@ -382,45 +409,85 @@ class MyBackupAgent : BackupAgent() {
 }
 ```
 
-The Credential Manager API returns a [`GetCredentialResponse`](https://developer.android.com/reference/androidx/credentials/GetCredentialResponse) whose
-`credential` property is a [`RestoreCredential`](https://developer.android.com/reference/androidx/credentials/RestoreCredential) (not a
-`PublicKeyCredential`) containing `authenticationResponseJson`.
+`getCredential()` returns a [`GetCredentialResponse`](https://developer.android.com/reference/androidx/credentials/GetCredentialResponse) whose `credential`
+property is a [`RestoreCredential`](https://developer.android.com/reference/androidx/credentials/RestoreCredential) containing `authenticationResponseJson`.
+Because `RestoreCredential` subclasses `Credential` directly rather than
+`PublicKeyCredential`, checking `credential is PublicKeyCredential` evaluates to
+`false` for a restore key. If your authentication repository handles both
+passkeys and restore keys in a shared helper, branch with `when (credential)`
+and check `is RestoreCredential` separately from `is PublicKeyCredential`:
+
+```kotlin
+// RestoreCredential and PublicKeyCredential are distinct subclasses of Credential.
+val responseJson: String? = when (val credential = response.credential) {
+    is RestoreCredential -> credential.authenticationResponseJson
+    is PublicKeyCredential -> credential.authenticationResponseJson
+    else -> null
+}
+```
+
+#### Tier 1: Background restoration in BackupAgent.onRestoreFinished
+
+If `android:allowBackup="true"` (recommended), implement [`BackupAgent`](https://developer.android.com/reference/android/app/backup/BackupAgent)
+(such as `MyBackupAgent` in the preceding snippet) and invoke `getRestoreKey()`
+inside [`onRestoreFinished()`](https://developer.android.com/reference/android/app/backup/BackupAgent#onRestoreFinished()). Don't put Restore Credentials retrieval
+inside `onRestore()`, which runs only for legacy key-value backups, whereas
+`onRestoreFinished()` runs reliably after any backup restore.
+
+> [!IMPORTANT]
+> **Important:** `BackupAgent.onRestoreFinished()` is a synchronous lifecycle callback. Because `credentialManager.getCredential()` is a `suspend` function, you must block synchronously (for example, using `runBlocking(Dispatchers.IO)` with a timeout) until credential retrieval, backend verification, and push token registration complete. Don't launch an asynchronous fire-and-forget coroutine, because Android can destroy the `BackupAgent` process as soon as `onRestoreFinished()` returns.
+
+If you add a new `BackupAgent` to an app that previously relied on default Auto Backup (`android:allowBackup="true"`), add `android:fullBackupOnly="true"` to the `<application>` element in `AndroidManifest.xml` so Android continues performing full file backups. Don't add `android:fullBackupOnly="true"` if your app already had an existing custom `BackupAgent`.
+
+> [!IMPORTANT]
+> **Important:** Push notifications aren't automatically restored when a restore key is retrieved. Inside `BackupAgent.onRestoreFinished()` (or immediately after Tier 2 sign-in), fetch a fresh Firebase Cloud Messaging (FCM) registration token (for example, `FirebaseMessaging.getInstance().token.await()`) and register it with your backend so background notifications resume before the user opens the app.
+
+#### Tier 2: Foreground fallback in launcher Activity.onCreate
+
+In your launcher `Activity.onCreate()`, check whether the user already has an
+active local session (from Tier 1 or a prior sign-in). If not, call
+`getRestoreKey()` from `lifecycleScope` before rendering your sign-in screen.
 
 ### Handle the sign-in response
 
-Send `restoreCredential.authenticationResponseJson` from the app to your relying
-party server to verify the cryptographic assertion and issue a new session token
-for the user. For server-side verification details, see [Sign in with a
-passkey](references/android/identity/passkeys/sign-in-with-passkeys.md).
+Send `restoreCredential.authenticationResponseJson` to your relying party
+server to verify the `SHA256withECDSA` signature against the stored public key
+and issue fresh app session tokens. For more information about server-side
+WebAuthn verification, see [Sign in with a passkey](references/android/identity/passkeys/sign-in-with-passkeys.md).
 
-When designing your backend storage and lifecycle policies for restore keys,
-follow these guidelines:
+> [!NOTE]
+> **Note:** Because `getCredential()` runs silently without an interactive biometric or PIN prompt (`userVerification = false`, `userPresence = true`) to enable background restoration in `BackupAgent.onRestoreFinished()`, a restored key can still be retrieved on a new device if the user skipped setting a destination screen lock during setup or later removed it. If your app's security policy requires an active device lock screen before granting access to sensitive data, check `KeyguardManager.isDeviceSecure()` after restoring the session and prompt for step-up authentication when needed.
 
-- **Differentiate restore keys from user passkeys** : Tag restore keys in your database so they are hidden from user-facing passkey management screens and exempt from user verification (`uv = true`) checks.
-- **Support multiple active devices per user**: A user can have multiple devices (such as a phone and a tablet). Allow multiple active restore keys per user account (for example, keyed by device or installation ID) rather than overwriting a single row.
-- **Set an appropriate TTL and clean up orphaned keys**: Uninstalling an app or clearing app data deletes the local restore key without notifying your server. Retain restore keys long enough to survive device upgrade windows (even if the user signs out on the old device after transferring), and prune stale keys based on inactivity TTL or per-user key limits.
+#### Restore WebView and Custom Tabs sessions
+
+Restore Credentials generates an app-scoped WebAuthn key pair and doesn't
+transfer system browser or Custom Tabs cookies. Don't rely on copying raw
+authentication cookies from the previous device to restore web sessions---copied
+cookies can expire before device setup or fail to transfer depending on user
+backup settings.
+
+- **Custom Tabs and OpenID Connect (OIDC)**: Restore your native app OAuth or session tokens silently first using Restore Credentials, and decouple routine API calls from browser cookies. When the user opens an authenticated Custom Tabs flow, make a back-channel request from your restored native session to your identity provider to mint a short-lived, single-use session-transfer ticket, and launch Custom Tabs with that ticket. Never pass raw access or refresh tokens in front-channel URLs.
+- **[`WebView`](https://developer.android.com/reference/android/webkit/WebView) sessions** : Call `getCredential()` from your Android app code and verify `restoreCredential.authenticationResponseJson` on your backend to mint fresh session cookies (or exchange for a fresh session with your identity provider). Inject those fresh cookies through [`CookieManager`](https://developer.android.com/reference/android/webkit/CookieManager) (call `CookieManager.getInstance().setCookie()`, followed by `flush()`) before calling `webView.loadUrl()`. If the identity provider rejects restoration due to a genuine session expiry or remote revocation, fall back to interactive sign-in while preserving the user's recognized identity context where possible.
 
 ## Delete the restore key
 
-Credential Manager is stateless and unaware of user activity, so it doesn't
-automatically delete restore keys after use. To delete a restore key, call the
-[`clearCredentialState()`](https://developer.android.com/reference/androidx/credentials/CredentialManager#clearCredentialState(androidx.credentials.ClearCredentialStateRequest)) method. For security, delete the key whenever a
-user signs out so they aren't silently signed back in on the next app launch.
+Credential Manager is stateless and doesn't automatically delete restore keys
+when a user signs out of your app. Restore keys are deleted on the device when
+the user uninstalls your app, clears your app's storage in system settings, or
+triggers your app's programmatic sign-out flow.
 
-> [!NOTE]
-> **Note:** A user sign-out can also happen remotely, for example when a user changes their password on the web or when they're signed out remotely by the server (such as when your server returns an HTTP `401 Unauthorized` error). If your app detects a **server-side session invalidation**, delete the restore key on the device as well.
+Delete the restore key and your local sync marker whenever:
 
-Restore keys are removed only in the following situations:
+- The user signs out of your app.
+- Your app detects a **server-side session invalidation** (for example, when the user resets their password on the web or your server returns an HTTP `401 Unauthorized` error).
 
-- **System-level actions**: Users uninstall the app or clear its data.
-- **App-level calls** : Programmatically delete the key by calling [`clearCredentialState()`](https://developer.android.com/reference/androidx/credentials/CredentialManager#clearCredentialState(androidx.credentials.ClearCredentialStateRequest)) when handling user sign-out in your app's code.
-
-Because a default `ClearCredentialStateRequest()` only clears standard session
-state and leaves the restore key intact, perform a **dual clear** on sign-out:
+Because a default `ClearCredentialStateRequest()` clears only non-restore
+credential session state and leaves the restore key intact, perform a **dual
+clear** on sign-out:
 
 1. Call `credentialManager.clearCredentialState(ClearCredentialStateRequest())` to clear active credential provider session state.
-2. Call `credentialManager.clearCredentialState()` with `ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)` to delete the stored `RestoreCredential`.
-3. Delete your local `has_synced_restore_credential` marker from local storage.
+2. Call [`credentialManager.clearCredentialState()`](https://developer.android.com/reference/androidx/credentials/CredentialManager#clearCredentialState(androidx.credentials.ClearCredentialStateRequest)) with `ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)` to delete the stored `RestoreCredential`.
+3. Delete your local `has_synced_restore_credential` marker from `context.noBackupFilesDir`.
 
 ```kotlin
 // Clear active credential provider session state
@@ -430,6 +497,29 @@ credentialManager.clearCredentialState(ClearCredentialStateRequest())
 val clearRequest = ClearCredentialStateRequest(TYPE_CLEAR_RESTORE_CREDENTIAL)
 val response = credentialManager.clearCredentialState(clearRequest)
 ```
+
+Removing a Google Account from Android system settings doesn't clear your app's
+local restore key on that device and doesn't immediately erase existing cloud
+backups; it only stops future cloud backup syncs from that device. Cloud backup
+copies are deleted only when an online device syncs a
+`clearCredentialState(ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL))`
+call, when the user turns off or deletes backup data in Android settings or
+Google One, or automatically after 57 days of device backup inactivity. Always
+pair client-side deletion with server-side deactivation of the credential ID
+(`credId`).
+
+## Server-side architecture and key lifecycle guidelines
+
+When configuring your relying party backend to support Restore Credentials,
+follow these five architectural guidelines:
+
+1. **Differentiate restore keys from user-created passkeys** : Tag restore keys in your database with a dedicated credential type or metadata attribute so they aren't shown in user-facing passkey management UIs, and configure your verification policy to accept assertions with `uv = false` (`up = true`) so silent background restoration succeeds.
+2. **Support `1:N` multidevice mapping and preserved `credId` across
+   migrations** : Each device holds `0` or `1` active restore key per app package, while a user signed in across multiple devices (such as a phone and a tablet) registers multiple active restore keys under one user account (`1:N`). Restoring to a new device transfers and rewraps the original ECDSA P-256 key pair and credential ID (`credId`) under the destination device's `AndroidKeyStore` rather than minting a new key pair, and the source device's copy remains usable until sign-out, uninstall, or app storage clear. If your app enforces a single active device session, rotate or invalidate prior device sessions on your server upon destination sign-in.
+3. **Preserve key validity (TTL) during device transitions**: If a user transfers data to a new phone and immediately signs out of or factory-resets their old phone before opening your app on the new phone, keep the server-side public key valid through a transition TTL so the restored key on the new phone can complete sign-in.
+4. **Clean up orphaned keys on the server**: Because app uninstalls and system storage clears delete the local restore key without notifying your server, enforce a sliding-window TTL or key-limit rotation policy on your backend.
+5. **Enforce authoritative server-side revocation alongside client cleanup** : Because cloud backup deletion triggered by `clearCredentialState()` syncs asynchronously and can't fire from an offline, lost, or wiped device, deactivate the associated `credId` on your server whenever revoking a session (such as on password reset, global sign-out, or returning HTTP `401
+   Unauthorized`) so stale cloud snapshots can't authenticate later, and instruct active client apps to clear their local restore key.
 
 ## Next steps
 

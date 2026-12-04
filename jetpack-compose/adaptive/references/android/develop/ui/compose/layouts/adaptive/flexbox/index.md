@@ -52,7 +52,7 @@ help you set `FlexBox` properties to optimize your UI for all possible sizes.
 
 `FlexBox`'s layout algorithm works in the following way:
 
-1. **Calculate child base size** : Use the child's [`basis` value](https://developer.android.com/develop/ui/compose/layouts/adaptive/flexbox/item-behavior#set-initial-size)
+1. **Calculate child base size** : Use the child's [`basis` value](https://developer.android.com/develop/ui/compose/layouts/adaptive/flexbox/item-behavior#set-initial)
    to calculate its initial size along the main axis before any extra space is
    distributed.
 

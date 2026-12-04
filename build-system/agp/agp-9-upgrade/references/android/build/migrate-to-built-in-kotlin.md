@@ -149,6 +149,9 @@ version catalog TOML file (usually `gradle/libs.versions.toml`):
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "KOTLIN_VERSION" }
 ```
 
+> [!NOTE]
+> **Note:** When you remove the `kotlin-android` plugin without declaring another Kotlin Gradle plugin, AGP uses its default Kotlin Gradle plugin (KGP) version (2.2.10 in AGP 9.0 through 9.5, and 2.4.20 starting in AGP 9.6). To select a specific KGP version, see [Choose a Kotlin Gradle plugin version](https://developer.android.com/build/migrate-to-built-in-kotlin#kgp-version).
+
 ### 2. Migrate the `kotlin-kapt` plugin if necessary
 
 The `org.jetbrains.kotlin.kapt` (or `kotlin-kapt`) plugin is incompatible with
@@ -349,6 +352,61 @@ androidComponents.onVariants { variant ->
 }
 ```
 
+## Choose a Kotlin Gradle plugin version
+
+Built-in Kotlin requires Kotlin Gradle plugin (KGP) 2.2.10 or higher and brings
+in KGP automatically at runtime:
+
+- **AGP 9.6 and higher** : AGP separates its default KGP version (**2.4.20** ) from its minimum supported KGP version (**2.2.10** ) using Gradle `prefer("2.4.20")` and `reject("(,2.2.10)")` constraints. If your build doesn't declare a KGP version, Gradle resolves KGP 2.4.20. To use another supported KGP version (2.2.10 or higher, including versions lower than 2.4.20 such as 2.2.10 or 2.3.10), declare that version directly with built-in Kotlin enabled. KGP versions lower than 2.2.10 fail dependency resolution, even if you set `android.builtInKotlin=false`. For more information, see [Separate default and minimum Kotlin Gradle plugin
+  versions](https://developer.android.com/build/releases/agp-9-6-0-release-notes#kgp-default-and-minimum-versions).
+- **AGP 9.0 through 9.5** : AGP has a runtime dependency on KGP **2.2.10** , which acts as both the default and minimum version for built-in Kotlin. For more information, see [Runtime dependency on Kotlin Gradle plugin](https://developer.android.com/build/releases/agp-9-0-0-release-notes#runtime-dependency-on-kotlin-gradle-plugin).
+
+If your top-level `plugins` block already declares another Kotlin Gradle
+plugin---such as `org.jetbrains.kotlin.plugin.compose`,
+`org.jetbrains.kotlin.plugin.serialization`, `org.jetbrains.kotlin.jvm`, or
+`org.jetbrains.kotlin.multiplatform`---with a version of 2.2.10 or higher, Gradle
+aligns KGP to that version automatically.
+
+Starting with AGP 9.6.0-alpha06, if your build uses the
+[Android settings plugin](https://developer.android.com/build/android-settings-plugin#configure-kgp-version), you can also set `kotlinGradlePluginVersion` in
+your `settings.gradle` file to pin a single KGP version across all projects in
+one place.
+
+If your project doesn't use the Android settings plugin or apply other Kotlin
+Gradle plugins and you want to use a supported KGP version other than AGP's
+default, declare `org.jetbrains.kotlin:kotlin-gradle-plugin` in the
+`buildscript` block of your top-level build file:
+
+### Kotlin
+
+    // Top-level build.gradle.kts file
+    buildscript {
+        dependencies {
+            classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:KGP_VERSION")
+        }
+    }
+
+### Groovy
+
+```groovy
+// Top-level build.gradle file
+buildscript {
+    dependencies {
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:KGP_VERSION'
+    }
+}
+```
+
+Replace `KGP_VERSION` with the KGP version that you want to use, which must be
+2.2.10 or higher. If you pin a KGP version lower than 2.4.20 on AGP 9.6, review
+the Gradle compatibility notes for `buildSrc` or included builds and
+`--warning-mode=fail` in [Considerations when pinning lower KGP versions](https://developer.android.com/build/releases/agp-9-6-0-release-notes#lower-kgp-considerations).
+
+Starting with AGP 9.6, AGP also [removes its runtime version constraint on
+KSP](https://developer.android.com/build/releases/agp-9-6-0-release-notes#ksp-version-constraint-removed), so you can declare and upgrade KSP versions (including KSP 2.3.0 and
+higher, where KSP versions are no longer tied to a Kotlin version)
+independently.
+
 ## Report issues
 
 If you encounter issues after completing the previous steps,
@@ -365,6 +423,13 @@ Kotlin as you won't be able to disable built-in Kotlin in AGP 10.0.
 
 > [!NOTE]
 > **Note:** You also need to set `android.newDsl=false` to opt out of the [new DSL](https://developer.android.com/r/tools/new-dsl) because the `kotlin-android` plugin is not compatible with it.
+
+Starting with AGP 9.6, opting out of built-in Kotlin no longer lets you use a
+KGP version lower than 2.2.10 (AGP 9.6 and higher reject KGP versions lower than
+2.2.10 even when `android.builtInKotlin=false` is set). You also don't need to
+opt out of built-in Kotlin to use a KGP version lower than AGP's 2.4.20 default;
+any version 2.2.10 or higher works with built-in Kotlin enabled (see [Choose a
+Kotlin Gradle plugin version](https://developer.android.com/build/migrate-to-built-in-kotlin#kgp-version)).
 
 Once you're ready to migrate your project, [enable built-in Kotlin](https://developer.android.com/build/migrate-to-built-in-kotlin#enable-built-in-kotlin)
 and follow the [migration steps](https://developer.android.com/build/migrate-to-built-in-kotlin#migration-steps).

@@ -4,6 +4,19 @@ describes how to register your holder app's credentials with Credential
 Manager and how to handle a presentation request when a user selects a
 credential. The Holder API is supported on Android 6 (API level 23) and higher.
 
+
+## Android skills
+
+[View on GitHub](https://github.com/android/skills/tree/main/identity/digital-credentials/credential-holder)
+
+### Implement digital credential holder
+
+Use the credential-holder [Android skill](https://developer.android.com/tools/agents/android-skills) to implement wallet registration, presentation, and issuance handling with Jetpack Credential Manager. To install the skill from the [Android CLI](https://developer.android.com/tools/agents/android-cli), run:
+
+    android skills add credential-holder
+
+<br />
+
 ## Add dependencies
 
 To use the Credential Manager Holder API, add the following dependencies to your

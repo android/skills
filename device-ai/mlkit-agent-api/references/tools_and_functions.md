@@ -37,7 +37,7 @@ class CalendarTools {
      * @param date Date string in YYYY-MM-DD format (for example, "2026-10-15")
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    fun fetch_calendar(
+    fun fetchCalendar(
         date: String
     ): CalendarEvents {
         return CalendarEvents(
@@ -50,12 +50,11 @@ class CalendarTools {
     }
 }
 ```
-> \[!NOTE\] **AppFunction Parameter and Return Rules** : 1. **Parameters** : Tool
-> methods take domain parameters directly (such as `date`). You don't need a
-> framework context parameter. 2. **Return Types** : AppFunctions must return
-> primitive types (`String`, `Int`, `Boolean`, and other primitives) or data
-> classes annotated with `@AppFunctionSerializable`. Arbitrary `Map<String,
-> Any?>` dictionaries aren't supported by the AppFunctions compiler.
+> \[!NOTE\] **AppFunction Naming, Parameter, and Return Rules**
+>
+> 1. **Tool Naming Conventions** : Use standard Kotlin `camelCase` for tool method names (such as `fetchCalendar` and `updatePreference`). Match KDoc words and compound-word boundaries to the method name (for example, `draftFollowUpEmail` for `"follow-up"`). Gemini Nano decodes tool calls unconstrained and can emit near-miss names when KDoc wording diverges.
+> 2. **Parameters** : Tool methods take domain parameters directly (such as `date`). You don't need a framework context parameter.
+> 3. **Return Types** : AppFunctions must return primitive types (`String`, `Int`, `Boolean`, and other primitives) or data classes annotated with `@AppFunctionSerializable`. Arbitrary `Map<String, Any?>` dictionaries aren't supported by the AppFunctions compiler.
 
 ### 1.2 Declarative path: whole-app discovery and scoping
 
@@ -73,7 +72,7 @@ val agent = Agent.builder()
     // Automatically discovers AppFunctions in your app package
     .enableAppFunctions(true)
     // Optional: scope to specific function IDs or method names
-    .addAppFunctionIds("fetch_calendar")
+    .addAppFunctionIds("fetchCalendar")
     .build()
 
 // 2. Initialize the Runner
@@ -102,7 +101,7 @@ import com.google.mlkit.genai.agent.AppFunctionAgentTools
 // - AppFunctionAgentTools.discover(enabledAppFunctionIds)
 // - AppFunctionAgentTools.discover(context, enabledAppFunctionIds)
 val discoveredTools: List<AgentTool> = AppFunctionAgentTools.discover(
-    enabledAppFunctionIds = listOf("fetch_calendar")
+    enabledAppFunctionIds = listOf("fetchCalendar")
 )
 
 val agent = Agent.builder()
@@ -142,7 +141,7 @@ import androidx.appfunctions.metadata.AppFunctionMetadata
 class SecureAccountTools {
 
     /**
-     * Updates an internal account setting. Restricted strictly to this app's
+     * Updates an internal account preference. Restricted strictly to this app's
      * agent.
      */
     @OptIn(ExperimentalAppFunctionsApi::class)
@@ -151,7 +150,7 @@ class SecureAccountTools {
         level = AppFunctionMetadata.ACCESS_LEVEL_SELF,
         isCompatEnforcementEnabled = true,
     )
-    fun update_preference(
+    fun updatePreference(
         key: String,
         value: String
     ): Boolean {

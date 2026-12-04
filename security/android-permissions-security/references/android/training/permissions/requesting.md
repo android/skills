@@ -674,6 +674,3 @@ For additional information about permissions, read these articles:
 - [App permissions best practices](https://developer.android.com/training/permissions/usage-notes)
 
 To learn more about requesting permissions, review the [permissions samples](https://github.com/android/platform-samples/tree/main/samples/privacy/permissions).
-
-You can also complete this [codelab that demonstrates privacy best
-practices](https://developer.android.com/codelabs/android-privacy-codelab).

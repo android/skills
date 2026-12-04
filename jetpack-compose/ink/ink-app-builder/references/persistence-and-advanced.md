@@ -221,10 +221,12 @@ suspend fun exportDrawingToPng(
 
 ### Low-latency motion prediction
 
-Adding `implementation("androidx.input:input-motionprediction:<version>")` to
-`app/build.gradle.kts` enables `InProgressStrokes` to predict future stylus and
-touch points automatically on the classpath---reducing perceived stylus latency
-from 20 to 50 ms to near zero with no extra Kotlin code required.
+Adding
+`androidx.input:input-motionprediction:1.0.1`
+(declared with `implementation(libs.androidx.input.motionprediction)` in
+`app/build.gradle.kts`) enables `InProgressStrokes` to predict future stylus
+and touch points automatically on the classpath, reducing perceived stylus
+latency from 20 to 50 ms to near zero with no extra Kotlin code required.
 
 ### Drag coexistence (`pointerInputWithSiblingFallthrough`)
 

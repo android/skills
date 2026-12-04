@@ -7,7 +7,7 @@ This page describes how to implement basic [`Grid`](https://developer.android.co
 
    ```kotlin
    [versions]
-   compose = "1.14.0-alpha01"
+   compose = "1.14.0-alpha02"
 
    [libraries]
    androidx-compose-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "compose" }

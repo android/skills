@@ -1,14 +1,8 @@
-Records Java/native heap dumps, system traces, or custom configs via
-Perfetto helper scripts on Android.
-keywords:
-- perfetto
-- record
-- system trace
-- heap dump
-- memory leak
-
-## - custom config
-
+Records Android performance data with the Perfetto helper scripts: system
+traces, Java heap dumps, native heap profiles, CPU callstack samples, or custom
+trace configs. Use when the user wants to capture a new trace or profile from a
+connected device. Needs a device with USB debugging enabled and, for app
+profiles, the package name. Don't use for analyzing an existing trace.
 > \[!IMPORTANT\] **Scope:** This guide is **strictly for recording traces on
 > Android devices** . For other platforms (Linux, macOS, or Chrome), refer to the
 > platform documentation on [perfetto.dev/docs](https://perfetto.dev/docs/).
@@ -122,7 +116,7 @@ If you need a custom mixture of data sources (e.g., combining Java heap dumps
 with ftrace), or control that command-line flags do not offer (ring buffers,
 long traces, per-counter polling), synthesize a config:
 
-1. **Read the config reference:** `$SKILL_ROOT/recording/workflows/perfetto-trace-recording/references/trace_config_reference.md` explains config structure and data sources, pointing to exemplar configs in `$SKILL_ROOT/recording/workflows/perfetto-trace-recording/references/example-configs/` that you can start from and merge. For other sources, consult the official guide at <https://perfetto.dev/docs/data-sources/>.
+1. **Read the config reference:** `$SKILL_ROOT/workflows/perfetto-trace-recording/references/trace_config_reference.md` explains config structure and data sources, pointing to exemplar configs in `$SKILL_ROOT/workflows/perfetto-trace-recording/references/example-configs/` that you can start from and merge. For other sources, consult the official guide at <https://perfetto.dev/docs/data-sources/>.
 2. **Save the Config:** Write the synthesized text configuration to a local file (e.g., `config.pftxt`).
 3. **Execute the Trace:** Run the trace using the general recorder script `record_android_trace` (specialized scripts do not accept custom configs):
 

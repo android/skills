@@ -21,8 +21,8 @@ performance, and more. To your users, this means:
 - Fewer [ANRs](https://developer.android.com/topic/performance/anrs/keep-your-app-responsive)
 
 > [!IMPORTANT]
-> **Important:** You should always enable optimization for your app's release build; however, you probably don't want to enable it for tests or libraries. For more information about using R8 with tests, see [Test and troubleshoot the
-> optimization](https://developer.android.com/topic/performance/app-optimization/test-and-troubleshoot-the-optimization). For more information about enabling R8 from libraries, see [Optimization for library authors](https://developer.android.com/topic/performance/app-optimization/library-optimization).
+> **Important:** You should always enable optimization for your app's release build; however, you probably don't want to enable it for tests or libraries. For more information about using R8 with tests, see [Test the optimization](https://developer.android.com/topic/performance/app-optimization/test-the-optimization) and [Fix
+> optimization problems](https://developer.android.com/topic/performance/app-optimization/troubleshoot-the-optimization). For more information about enabling R8 from libraries, see [Optimization for library authors](https://developer.android.com/topic/performance/app-optimization/library-optimization).
 
 ## R8 optimization overview
 
@@ -218,7 +218,7 @@ android.enableR8.fullMode=false
 Note that enabling app optimization makes stack traces difficult to understand,
 especially if R8 renames class or method names. To get stack traces that
 correctly correspond to your source code, see [Recover the original stack
-trace](https://developer.android.com/topic/performance/app-optimization/test-and-troubleshoot-the-optimization#recover-original-stack-trace).
+trace](https://developer.android.com/topic/performance/app-optimization/troubleshoot-the-optimization#unclear-or).
 
 If R8 is enabled, you should also [create Startup Profiles](https://developer.android.com/topic/performance/baselineprofiles/dex-layout-optimizations) for even better
 startup performance.

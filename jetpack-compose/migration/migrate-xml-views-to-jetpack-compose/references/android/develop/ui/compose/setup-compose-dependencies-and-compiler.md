@@ -84,7 +84,7 @@ For the full list of available options, see the [documentation](https://www.jetb
 
 ## Set up Compose dependencies
 
-Always use the latest Compose BOM version: `2026.09.00`.
+Always use the latest Compose BOM version: `2026.11.01`.
 
 Set the `compose` flag to `true` inside the Android [`BuildFeatures`](https://developer.android.com/reference/tools/gradle-api/com/android/build/api/dsl/BuildFeatures) to
 enable [Compose functionality](https://developer.android.com/develop/ui/compose/tooling) in Android Studio.
@@ -118,7 +118,7 @@ Add the Compose BOM and the subset of Compose library dependencies:
 ```groovy
 dependencies {
 
-    def composeBom = platform('androidx.compose:compose-bom:2026.09.00')
+    def composeBom = platform('androidx.compose:compose-bom:2026.11.01')
     implementation composeBom
     androidTestImplementation composeBom
 
@@ -145,7 +145,7 @@ dependencies {
     // Optional - Integration with activities
     implementation 'androidx.activity:activity-compose:1.13.0'
     // Optional - Integration with ViewModels
-    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1'
     // Optional - Integration with LiveData
     implementation 'androidx.compose.runtime:runtime-livedata'
     // Optional - Integration with RxJava
@@ -159,7 +159,7 @@ dependencies {
 ```kotlin
 dependencies {
 
-    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)
     androidTestImplementation(composeBom)
 
@@ -186,7 +186,7 @@ dependencies {
     // Optional - Integration with activities
     implementation("androidx.activity:activity-compose:1.13.0")
     // Optional - Integration with ViewModels
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     // Optional - Integration with LiveData
     implementation("androidx.compose.runtime:runtime-livedata")
     // Optional - Integration with RxJava
@@ -197,7 +197,7 @@ dependencies {
 
 > [!NOTE]
 > **Note:** Jetpack Compose is shipped using a Bill of Materials (BOM), to keep the versions of all library groups in sync. Read more about it in the [Bill of
-> Materials page](https://developer.android.com/develop/ui/compose/bom/bom).
+> Materials page](https://developer.android.com/develop/ui/compose/bom).
 
 ## `compileSdk` and Android Gradle Plugin compatibility
 

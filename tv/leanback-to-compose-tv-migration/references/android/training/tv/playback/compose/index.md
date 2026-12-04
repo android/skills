@@ -70,7 +70,7 @@ in your app's `build.gradle` file as follows:
 
 ```kotlin
 dependencies {
-   val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+   val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
    implementation(composeBom)
 
    // General compose dependencies.
@@ -80,7 +80,7 @@ dependencies {
    debugImplementation("androidx.compose.ui:ui-tooling")
 
    // Compose for TV dependencies.
-   implementation("androidx.tv:tv-material:1.0.0")
+   implementation("androidx.tv:tv-material:1.1.0")
 }
 ```
 
@@ -88,7 +88,7 @@ dependencies {
 
 ```groovy
 dependencies {
-   def composeBom = platform('androidx.compose:compose-bom:2026.09.00')
+   def composeBom = platform('androidx.compose:compose-bom:2026.11.01')
    implementation composeBom
 
    // General compose dependencies.
@@ -98,7 +98,7 @@ dependencies {
    debugImplementation 'androidx.compose.ui:ui-tooling'
 
    // Compose for TV dependencies.
-   implementation 'androidx.tv:tv-material:1.0.0'
+   implementation 'androidx.tv:tv-material:1.1.0'
 }
 ```
 

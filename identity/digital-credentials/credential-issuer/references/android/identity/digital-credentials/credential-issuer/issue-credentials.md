@@ -5,6 +5,19 @@ preferred holder.
 > [!NOTE]
 > **Note:** An app can be both an issuer and holder. In this case, it can internally issue credentials to itself, and use the Digital Credentials API for [credential presentation](https://developer.android.com/identity/digital-credentials/credential-holder/present-credentials).
 
+
+## Android skills
+
+[View on GitHub](https://github.com/android/skills/tree/main/identity/digital-credentials/credential-issuer)
+
+### Issue digital credentials
+
+Use the credential-issuer [Android skill](https://developer.android.com/tools/agents/android-skills) to issue digital credentials over OpenID4VCI using Jetpack Credential Manager and Android Keystore attestation. To install the skill from the [Android CLI](https://developer.android.com/tools/agents/android-cli), run:
+
+    android skills add credential-issuer
+
+<br />
+
 ## Implementation
 
 This section details the steps required to issue digital credentials.

@@ -8,6 +8,19 @@ phone numbers for your users. The process involves two steps:
 > [!NOTE]
 > **Note:** The Phone Number Verification API can be used with a wide range of aggregators. For a Firebase solution, see [Firebase Phone Number Verification](https://firebase.google.com/docs/phone-number-verification).
 
+
+## Android skills
+
+[View on GitHub](https://github.com/android/skills/tree/main/identity/digital-credentials/phone-number-verification)
+
+### Verify phone numbers without SMS
+
+Use the phone-number-verification [Android skill](https://developer.android.com/tools/agents/android-skills) to implement carrier-based phone number verification with the DigitalCredential API and TS.43 tokens. To install the skill from the [Android CLI](https://developer.android.com/tools/agents/android-cli), run:
+
+    android skills add phone-number-verification
+
+<br />
+
 ### Android version compatibility
 
 The Phone Number Verification API is supported on Android 10 (API level 29) and

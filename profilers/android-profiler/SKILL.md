@@ -1,19 +1,19 @@
 ---
 name: android-profiler
-description: 'Records and analyzes Android performance data and diagnoses performance
-  bottlenecks across user apps, system apps, and system services, even if the user
-  does not explicitly mention profiling or traces. Use when: recording system traces,
-  CPU call stacks, Vulkan GPU/DRM memory, or Java/native heap profiles; analyzing
-  Perfetto traces for UI jank, frame drops, ANRs, or app startup latency issues; investigating
-  CPU bottlenecks, IPC/Binder storms, or thread scheduling stalls; diagnosing battery
-  drain, modem power rails, and kernel wake locks; debugging memory pressure, Low
-  Memory Kills (LMK), OOMs, leaks, and allocation churn; performing A/B baseline trace
-  comparisons to find regressions; executing ad hoc PerfettoSQL queries on Android
-  traces.'
+description: 'Records and analyzes Android performance data and diagnoses bottlenecks
+  across user apps, system apps, and system services, even when profiling or traces
+  aren''t mentioned. Use when: recording system traces, CPU call stacks, or Java/native
+  heap profiles; analyzing Perfetto traces for UI jank, frame drops, ANRs, or app
+  startup latency; investigating CPU bottlenecks, IPC/Binder storms, or thread scheduling
+  stalls; querying battery, power rail, and wake lock data in traces; debugging memory
+  pressure, Low Memory Kills (LMK), OOMs, leaks, and allocation churn; comparing two
+  traces; executing ad hoc PerfettoSQL queries on Android traces. Don''t use for:
+  non-Android systems, backend server or RPC profiling, aggregate production telemetry,
+  or non-Perfetto SQL.'
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-10'
+  last-updated: '2026-12-01'
   keywords:
   - android performance
   - debugging
@@ -26,10 +26,7 @@ metadata:
   - SQL
 ---
 
-Your primary role is to figure out what the user wants to do (disambiguation),
-find the right instructions for it (workflow discovery), and follow them
-step-by-step (following the execution plan). If the request is unclear, work
-with the user to finalize the execution plan before proceeding.
+Find the workflow that fits the user's request, then follow it step by step.
 
 ## Prerequisites and Setup
 
@@ -37,21 +34,26 @@ Before executing any workflows, read [`references/env_setup.md`](references/env_
 what to set `$SKILL_ROOT` to - the anchor every other path in this skill is
 written against.
 
-## Intent Disambiguation
+## Workflows
 
-Do not guess the user's intent. If the user request is not clear, **ask the
-user** what they want to do before proceeding.
+Each workflow is `$SKILL_ROOT/workflows/<name>/<name>.md`. Pick the matching
+workflow and follow its procedure.
 
-## Recording
+- `perfetto-trace-recording`
+  - Use when: capturing a new system trace, Java heap dump, native heap profile, CPU callstack sample or custom trace config from a device with the Perfetto helper scripts, for example to investigate jank, slow startup or a memory leak.
+  - Needs: a device with USB debugging enabled; the package name for app profiles.
+- `perfetto-trace-analysis`
+  - Use when: finding the root cause of jank, frame drops, slow app startup, latency stalls, thread or CPU bottlenecks, or memory problems in a Perfetto trace, even when the user only describes a symptom; pulling specific data (slices, threads, counters, memory) from a trace; or writing, debugging or running a PerfettoSQL query with `trace_processor`, including SQL errors, `SPAN_JOIN` and re-runnable scripts, even when a trace file is not provided.
+  - Needs: a trace file, URL or Perfetto UI link to query a trace or diagnose a symptom; nothing to write or debug a query.
 
-Route all recording requests through
-[recording/recording_orchestrator](recording/recording_orchestrator.md). This defines guidelines and
-pre-flight checks or dependency checks that apply to all recording workflows,
-and ensures you have the necessary setup to proceed. Read the orchestrator and
-execute the plan it describes based on what the user wants to record (for
-example, a system trace or a heap dump).
+How to choose:
 
-## Analysis
+- Follow the workflow that matches the request. If the user has a trace and only describes a symptom (for example, jank or slow startup), follow `perfetto-trace-analysis`.
+- If the request has several jobs (for example, record a trace and then analyze it), state the plan (which workflows, in what order), then run them in that order.
 
-Route all analysis requests through
-[analysis/analysis_orchestrator](analysis/analysis_orchestrator.md).
+Ask the user only when no workflow matches or a required input is missing (for
+example, no trace to analyze, or no package name to record). When the request
+is vague (for example, "my app is slow"), ask what the symptom is and whether
+to record a new trace or analyze an existing one. When you ask, list the
+workflows that apply to the user's request, with a one-line description of
+what each does.

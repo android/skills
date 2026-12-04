@@ -84,7 +84,7 @@ val credentialRequest = GetCredentialRequest(
 
 > [!NOTE]
 > **Note:** [`GetCredentialRequest`](https://developer.android.com/reference/androidx/credentials/GetCredentialRequest#GetCredentialRequest) can include an `origin` field. However, `origin` is automatically set for Android apps, and hence should be left as null. For browsers and similarly privileged apps that need to set `origin`, see [Make Credential Manager calls on behalf of other parties for privileged
-> apps](https://developer.android.com/training/sign-in/privileged-apps).
+> apps](https://developer.android.com/identity/sign-in/privileged-apps).
 
 ## Optional: Reduce sign-in latency
 

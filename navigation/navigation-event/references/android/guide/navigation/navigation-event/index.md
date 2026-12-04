@@ -3,6 +3,19 @@ solution for integrating system-level navigation events into your application.
 It is designed to be the foundational layer for handling navigation directions
 across various [supported platforms](https://developer.android.com/kotlin/multiplatform#kotlin-multiplatform-and-jetpack-libraries).
 
+
+## Android skills
+
+[View on GitHub](https://github.com/android/skills/tree/main/navigation/navigation-event)
+
+### Use the NavigationEvent library
+
+Use the NavigationEvent [Android skill](https://developer.android.com/tools/agents/android-skills) to intercept back gestures and run predictive back animations. To install the skill from the [Android CLI](https://developer.android.com/tools/agents/android-cli), run:
+
+    android skills add navigation-event
+
+<br />
+
 ## Key concepts
 
 The Navigation Event system is built around a centralized dispatcher-handler
