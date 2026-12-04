@@ -12,7 +12,7 @@ description: Implement digital credential holder (wallet) registration, presenta
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-20'
+  last-updated: '2026-12-02'
   keywords:
   - Android
   - identity

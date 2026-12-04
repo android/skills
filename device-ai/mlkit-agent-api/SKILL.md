@@ -12,7 +12,7 @@ description: Builds autonomous on-device agentic workflows in Android apps using
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-10'
+  last-updated: '2026-12-02'
   keywords:
   - Android
   - ML Kit
@@ -51,6 +51,8 @@ dependencies {
 > `com.google.mlkit.genai.agent.*`, `androidx.appfunctions.*`,
 > `com.google.mlkit.genai.prompt.*`, and `com.google.mlkit.genai.common.*`.
 > Never declare local placeholder interfaces or fallback mocks.
+
+- **Terms of Service:** Inform the developer that the [ML Kit GenAI API Additional Terms of Service](https://developers.google.com/ml-kit/genai-terms) apply to using this API. Developers are solely responsible for the safety of their API client and app user experience.
 
 *** ** * ** ***
 
@@ -214,7 +216,7 @@ class CalendarTools {
      * @param date Date string in YYYY-MM-DD format
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    fun fetch_calendar(
+    fun fetchCalendar(
         date: String
     ): CalendarEvents {
         return CalendarEvents(
@@ -240,13 +242,14 @@ val agent = Agent.builder()
     // Automatically discovers AppFunctions in your app package
     .enableAppFunctions(true)
     // Optional: scope to specific function IDs or method names
-    .addAppFunctionIds("fetch_calendar")
+    .addAppFunctionIds("fetchCalendar")
     .build()
 
 val runner = AgentRunner(agent)
 ```
 
 - **AppFunction Contract** : Tool methods take domain parameters directly (no framework context parameter required). Returns must be primitives or `@AppFunctionSerializable` data classes (`Map<String, Any?>` isn't supported for AppFunctions).
+- **Tool Naming Conventions and Gemini Nano** : Name `@AppFunctionDeclaration` methods in standard Kotlin `camelCase` (such as `fetchCalendar`, not `fetch_calendar`). Match KDoc words and compound-word boundaries to the method name (for example, `draftFollowUpEmail` for `"follow-up"`). Gemini Nano decodes tool calls unconstrained and can emit near-miss names when KDoc wording diverges. The Agent API retries unrecognized tool names automatically, so aligned naming reduces extra retry turns.
 - **Restricting Callers with `ACCESS_LEVEL_SELF`** : AppFunctions don't have to be public to external callers. To restrict execution strictly to your app's internal agent (blocking external system assistants and IPC callers), annotate with `@OptIn(ExperimentalAppFunctionsApi::class)` and `@AppFunctionAccessLevel(level = AppFunctionMetadata.ACCESS_LEVEL_SELF,
   isCompatEnforcementEnabled = true)`.
 
@@ -264,7 +267,7 @@ import com.google.mlkit.genai.agent.AppFunctionAgentTools
 
 // Discover tools (optionally scoped to function IDs)
 val discoveredTools = AppFunctionAgentTools.discover(
-    enabledAppFunctionIds = listOf("fetch_calendar")
+    enabledAppFunctionIds = listOf("fetchCalendar")
 )
 
 // Optional: Wrap sensitive tools using AgentTool(delegate) decorator

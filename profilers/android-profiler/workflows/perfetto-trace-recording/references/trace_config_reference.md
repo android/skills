@@ -1,6 +1,6 @@
 Read this when you need a custom trace config - a mixture of data sources the
 specialized helper scripts do not cover. Start from the exemplar configs in
-`$SKILL_ROOT/recording/workflows/perfetto-trace-recording/references/example-configs/`,
+`$SKILL_ROOT/workflows/perfetto-trace-recording/references/example-configs/`,
 then add, remove, or merge the pieces described below.
 
 ## Shape of a config
@@ -35,7 +35,7 @@ Merging two configs = keep one `buffers` section and concatenate their
 ## Exemplar configs
 
 Location:
-`$SKILL_ROOT/recording/workflows/perfetto-trace-recording/references/example-configs/`
+`$SKILL_ROOT/workflows/perfetto-trace-recording/references/example-configs/`
 
 | File | Use case |
 |---|---|
@@ -49,7 +49,7 @@ Location:
 
 For a standalone heap dump, native heap profile, or CPU profile, prefer the
 dedicated helper scripts in:
-`$SKILL_ROOT/recording/workflows/perfetto-trace-recording/perfetto_trace_recording.md`.
+`$SKILL_ROOT/workflows/perfetto-trace-recording/perfetto-trace-recording.md`.
 Use exemplars when one trace must combine several sources.
 
 ## Data sources at a glance

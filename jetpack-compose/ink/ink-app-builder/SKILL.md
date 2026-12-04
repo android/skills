@@ -11,7 +11,7 @@ description: Adds inking and freehand drawing capabilities to an Android app usi
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-10'
+  last-updated: '2026-12-02'
   keywords:
   - Android
   - Jetpack Ink
@@ -52,8 +52,8 @@ build files.
 
 ```toml
 [versions]
-ink = "<latest_version>"
-inputMotionPrediction = "<latest_version>"
+ink = "1.0.0"
+inputMotionPrediction = "1.0.1"
 
 [libraries]
 # Core Ink modules

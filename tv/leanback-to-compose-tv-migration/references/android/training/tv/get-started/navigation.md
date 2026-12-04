@@ -300,7 +300,7 @@ logic applies.
 Repeated presses of the back button must lead the user to the app root
 and then back to Google TV or Android TV, without any infinite loops. For more
 information, see the [Predictable back button
-behavior](https://developer.android.com/training/tv/get-started/navigation#predictable_back_button_behavior)
+behavior](https://developer.android.com/training/tv/get-started/navigation#back-button-behavior)
 section.
 
 ## Navigation architecture

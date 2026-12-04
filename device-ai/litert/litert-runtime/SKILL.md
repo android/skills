@@ -1,17 +1,20 @@
 ---
 name: litert-runtime
 description: Configures and implements LiteRT (.tflite) on-device inference on Android
-  in Kotlin using the CompiledModel API on CPU and GPU. Use this skill for any Android
-  LiteRT or .tflite task, including Gradle setup, image classification or vision/audio/embedding
+  in Kotlin with the CompiledModel API (CPU, GPU). Use it for any Android LiteRT or
+  .tflite task, including Gradle setup, image classification or vision/audio/embedding
   helpers, TensorBuffer reuse, CPU memory optimization, Bitmap preprocessing, AndroidViewModel
   GPU-to-CPU fallback with warm-up on a single-thread dispatcher, LiteRT in Google
-  Play services (play-services-litert), migrating from legacy org.tensorflow.lite.Interpreter,
-  GpuDelegate, or play-services-tflite, and latency benchmarking. Don't use for running
-  generative text LLMs with .litertlm files or for Python model conversion.
+  Play services (play-services-litert), migrating from org.tensorflow.lite.Interpreter,
+  GpuDelegate, or play-services-tflite, and latency benchmarking. Also fixes an app
+  that already runs a model whose results differ from Python's on the same input (writeFloat
+  silently writes a shorter array; getPixels can't read HARDWARE bitmaps), freezes
+  during inference, or reloads the model on rotation. Don't use for text LLMs (.litertlm)
+  or Python model conversion.
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-17'
+  last-updated: '2026-11-27'
   keywords:
   - LiteRT
   - CompiledModel
@@ -449,12 +452,13 @@ Migration mandates that apply to every migrated app:
 - **Never** allocate new `TensorBuffer` instances on every inference call; failing to close per-frame `TensorBuffer` objects leaks C++ heap memory.
 - **Never** benchmark `model.run` without including output buffer readback (`outputs[0].readFloat`).
 - **Never** mix `org.tensorflow:tensorflow-lite*` artifacts (such as `org.tensorflow:tensorflow-lite-support`) with `com.google.ai.edge.litert:*` artifacts; both ship the `org.tensorflow.lite.*` classes and cause duplicate class build failures.
-- **Never** use `Accelerator.GPU` on LiteRT 2.3.0 without adding the `com.google.ai.edge.litert:litert-gpu:2.3.0` dependency alongside `com.google.ai.edge.litert:litert:2.3.0`; with the CPU as a second accelerator, the model silently runs on the CPU.
+- **Never** use `Accelerator.GPU` on the bundled runtime 2.3.0 without adding the `com.google.ai.edge.litert:litert-gpu:2.3.0` dependency alongside `com.google.ai.edge.litert:litert:2.3.0`; with the CPU as a second accelerator, the model silently runs on the CPU. The Google Play services runtime needs no GPU artifact.
 - **Never** set `xnnPackFlags = 0x20` on its own to get the transient indirection buffer; the value replaces the runtime's default `0x3`, so pass `0x23`.
 
 ## Checklist
 
-- \[ \] Is `minSdk` set to `24` or higher and are both `com.google.ai.edge.litert:litert:2.3.0` and `com.google.ai.edge.litert:litert-gpu:2.3.0` added in `app/build.gradle.kts`?
+- \[ \] Is `minSdk` set to `24` or higher, and does `app/build.gradle.kts` add one runtime only: `com.google.android.gms:play-services-litert:17.0.0` with `kotlinx-coroutines-play-services` (Google Play services), or both `com.google.ai.edge.litert:litert:2.3.0` and `com.google.ai.edge.litert:litert-gpu:2.3.0` (bundled)?
+- \[ \] On the Google Play services runtime, does every `CompiledModel.create` call get its `Environment` from `PlayServicesEnvironment`, with `setEnableGpu(true)`?
 - \[ \] Are all legacy `org.tensorflow:tensorflow-lite*` dependencies and `org.tensorflow.lite.*` imports removed?
 - \[ \] Do `CompiledModel.create`, `model.run`, and `close` all execute on the same single-thread background dispatcher?
 - \[ \] Are `TensorBuffer` instances allocated once, reused across calls, and closed before `model.close`, including when `init` or warm-up throws?

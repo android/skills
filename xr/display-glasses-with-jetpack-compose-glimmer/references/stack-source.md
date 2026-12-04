@@ -33,6 +33,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -100,6 +101,16 @@ public fun VerticalStack(
                 }
         }
 
+    val getKey: (Int) -> Any? =
+        remember(stackItemHolderState) {
+            { index ->
+                Snapshot.withoutReadObservation {
+                    val holder = stackItemHolderState.value
+                    if (index in 0 until holder.itemCount) holder.getKey(index) else null
+                }
+            }
+        }
+
     val singleItemScrollConstraintConnection =
         remember(state.pagerState) { SingleItemScrollConstraintConnection(state.pagerState) }
 
@@ -126,7 +137,13 @@ public fun VerticalStack(
                 itemInterval.getKeyOrDefault(globalIndex = page, localIntervalIndex = localIndex)
             val itemScope = itemInterval.getOrCreateItemScope(key)
             itemScope.index = page
-            StackItemLayout(page = page, state = state, itemScope = itemScope) {
+            StackItemLayout(
+                page = page,
+                key = key,
+                state = state,
+                itemScope = itemScope,
+                getKey = getKey,
+            ) {
                 itemInterval.item(itemScope, localIndex)
             }
         }
@@ -136,8 +153,10 @@ public fun VerticalStack(
 @Composable
 private fun StackItemLayout(
     page: Int,
+    key: Any,
     state: StackState,
     itemScope: StackItemScopeImpl,
+    getKey: (Int) -> Any?,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -150,7 +169,7 @@ private fun StackItemLayout(
                 .onPlaced { itemScope.coordinates = it }
                 .maskItemsBelow(state, itemScope)
                 .focusRequester(focusRequester)
-                .onFocusChanged { state.onItemFocusChanged(page, it) },
+                .onFocusChanged { state.onItemFocusChanged(key, it) },
     ) { measurables, constraints ->
         var maxWidth = 0
         var maxHeight = 0
@@ -178,7 +197,7 @@ private fun StackItemLayout(
                                     topItemHeight = placeable.height,
                                 )
 
-                            state.notifyAutoFocus(page, focusRequester)
+                            state.notifyAutoFocus(page, key, focusRequester, getKey)
                         }
 
                         page.isNextItem(topItem = topItem) -> {
@@ -192,7 +211,7 @@ private fun StackItemLayout(
                             scaleX = scale
                             scaleY = scale
 
-                            state.notifyAutoFocus(page, focusRequester)
+                            state.notifyAutoFocus(page, key, focusRequester, getKey)
                         }
 
                         page.isNextNextItem(topItem = topItem) -> {

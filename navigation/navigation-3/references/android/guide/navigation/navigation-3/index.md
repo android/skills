@@ -50,3 +50,7 @@ Read more about Navigation 3's principles and API design choices in the
 
 The [recipes repository](https://github.com/android/nav3-recipes) contains examples of how to use the
 Navigation 3 building blocks to solve common navigation challenges.
+
+## Additional resources
+
+[Video](https://www.youtube.com/watch?v=j0k8qizH0KY)

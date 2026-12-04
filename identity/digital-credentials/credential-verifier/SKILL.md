@@ -12,7 +12,7 @@ description: Request and verify digital credentials (such as ISO mdoc mobile dri
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-20'
+  last-updated: '2026-12-03'
   keywords:
   - Android
   - identity

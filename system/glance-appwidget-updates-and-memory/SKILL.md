@@ -14,7 +14,7 @@ description: Manages Android AppWidget state updates, background syncs, and Remo
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-12'
+  last-updated: '2026-12-02'
   keywords:
   - Android
   - AppWidget
@@ -165,8 +165,7 @@ Read [FeedCollectionGlanceWidget.kt](references/FeedCollectionGlanceWidget.kt) w
 Read [WidgetStateAndActions.kt](references/WidgetStateAndActions.kt), [proguard-rules.pro](references/proguard-rules.pro), and
 [ClassicWidgetImageUpdater.kt](references/ClassicWidgetImageUpdater.kt) to implement these patterns:
 
-1. **Push DataStore updates** (requires `androidx.datastore:datastore-preferences-core:1.2.1` and `import
-   androidx.glance.appwidget.GlanceAppWidgetManager`, `import
+1. **Push DataStore updates** (requires `androidx.datastore:datastore-preferences-core:1.3.0` and `import androidx.glance.appwidget.GlanceAppWidgetManager`, `import
    androidx.glance.appwidget.state.updateAppWidgetState`, and `import
    androidx.glance.appwidget.updateAll`): In `pushWidgetRevisionUpdate(context)` (see [WidgetStateAndActions.kt](references/WidgetStateAndActions.kt)), iterate over `for (glanceId in
    GlanceAppWidgetManager(context).getGlanceIds(Widget::class.java))`, mutate state inside `updateAppWidgetState(context, glanceId) { prefs -> ... }` (passing both `context` and `glanceId`), and immediately call `widget.update(context, glanceId)` (or `widget.updateAll(context)`).

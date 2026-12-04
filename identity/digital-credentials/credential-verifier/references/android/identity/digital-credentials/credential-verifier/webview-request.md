@@ -189,35 +189,38 @@ between JavaScript and native Android code, enforcing security checks on
 
 Call `getCredential` to request digital credentials from the device.
 
+
 ```kotlin
 @OptIn(ExperimentalDigitalCredentialApi::class)
 class CredentialManagerHandler(private val context: Context) {
-  private val credentialManager = CredentialManager.create(context)
+    private val credentialManager = CredentialManager.create(context)
 
-  suspend fun getDigitalCredential(requestJson: String): String {
-    val digitalCredentialOption = GetDigitalCredentialOption(requestJson)
-    val getCredRequest = GetCredentialRequest(listOf(digitalCredentialOption))
+    suspend fun getDigitalCredential(requestJson: String): String {
+        val digitalCredentialOption = GetDigitalCredentialOption(requestJson)
+        val getCredRequest = GetCredentialRequest(listOf(digitalCredentialOption))
 
-    return try {
-      val result = credentialManager.getCredential(context, getCredRequest)
-      val credential = result.credential
-      if (credential is DigitalCredential) {
-        credential.credentialJson
-      } else {
-        "{\"error\": \"Unexpected credential type\"}"
-      }
-    } catch (e: GetCredentialException) {
-      "{\"error\": \"${e.message}\"}"
-    } catch (e: Exception) {
-      "{\"error\": \"Unknown exception\"}"
+        return try {
+            val result = credentialManager.getCredential(context, getCredRequest)
+            val credential = result.credential
+            if (credential is DigitalCredential) {
+                credential.credentialJson
+            } else {
+                "{\"error\": \"Unexpected credential type\"}"
+            }
+        } catch (e: GetCredentialException) {
+            "{\"error\": \"${e.message}\"}"
+        } catch (e: Exception) {
+            "{\"error\": \"Unknown exception\"}"
+        }
     }
-  }
 
-  companion object {
-    private const val TAG = "CredManHandler"
-  }
+    companion object {
+        private const val TAG = "CredManHandler"
+    }
 }
 ```
+
+<br />
 
 ### Apply the framework to your Activity
 

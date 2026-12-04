@@ -1,18 +1,19 @@
 ---
 name: litert-lm
-description: Builds an Android app that runs an open text LLM on the device, on the
-  CPU or the GPU, with the LiteRT-LM Kotlin API (com.google.ai.edge.litertlm:litertlm-android).
-  Use this skill when creating a chat, summarization, or extraction feature with a
-  .litertlm model from Hugging Face litert-community (Gemma, Qwen, Llama, Phi), including
-  the Gradle dependency, the GPU manifest entries, getting the model file onto the
-  device, Engine initialization off the main thread, a streamed multi-turn Conversation
-  with sendMessageAsync, and the AndroidViewModel and Compose screen. Don't use for
-  running .tflite vision, audio, or embedding models with the CompiledModel API, for
-  image or audio input, tool calling, or NPU backends, or for converting models.
+description: Builds an Android app running an open text LLM on-device (CPU or GPU)
+  with the LiteRT-LM Kotlin API (com.google.ai.edge.litertlm:litertlm-android). Use
+  it for a chat, summarization, or extraction feature with a .litertlm model from
+  Hugging Face litert-community (Gemma, Qwen, Llama, Phi), including the Gradle dependency,
+  GPU manifest entries, getting the model onto the device, Engine initialization off
+  the main thread, streamed multi-turn Conversation (sendMessageAsync), and the AndroidViewModel
+  and Compose screen. Also fixes chat apps that create a new Engine and Conversation
+  per message (slow-starting replies, growing memory, forgotten earlier messages).
+  Don't use for .tflite vision, audio, or embedding models (CompiledModel API), image
+  or audio input, tool calling, NPU backends, or converting models.
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-17'
+  last-updated: '2026-11-27'
   keywords:
   - LiteRT-LM
   - litertlm
@@ -130,7 +131,15 @@ Pick one path:
   and `<package>` with the app's application ID:
 
   1. `adb push <path> /data/local/tmp/model.litertlm`
-  2. `adb shell run-as <package> cp /data/local/tmp/model.litertlm files/`
+  2. `adb shell run-as <package> mkdir -p files`
+  3. `adb shell run-as <package> cp /data/local/tmp/model.litertlm files/`
+  4. `adb shell rm /data/local/tmp/model.litertlm`
+
+  The app's `files/` directory doesn't exist until the app first uses
+  `filesDir`, so step 2 creates it: right after an install, step 3 alone fails
+  with `cp: files/: Is a directory`. In the app, the path of the file is
+  `File(context.filesDir, "model.litertlm").absolutePath`. Step 4 frees the
+  storage of the first copy.
 - **Path B (in-app download)** : Write the download code in the app. Use the
   app's HTTP client to write into `filesDir`, or `DownloadManager` to write
   into `getExternalFilesDir(null)`. `DownloadManager` can't write to internal
@@ -350,7 +359,7 @@ fun ChatScreen(modelPath: String, viewModel: ChatViewModel = viewModel()) {
 
 Report the steps that apply to the user after the code compiles:
 
-- When Path A in Step 3 didn't run, copy the model to the device with the two `adb` commands from Path A.
+- When Path A in Step 3 didn't run, copy the model to the device with the `adb` commands from Path A.
 - When the app uses Path C in Step 3, create the AI pack module that holds the `.litertlm` file and upload the app to Play Console.
 - When no `.litertlm` file exists for the model, convert the model on a workstation. This skill doesn't convert models.
 - When the user asks for a complete reference app, point them to [Google AI Edge Gallery](https://github.com/google-ai-edge/gallery/blob/main/README.md).

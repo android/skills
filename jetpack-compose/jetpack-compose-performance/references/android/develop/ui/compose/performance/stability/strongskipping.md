@@ -48,11 +48,14 @@ You might want a composable to opt out of strong skipping. That is, you might
 want a restartable but non-skippable composable. In this case, use the
 `@NonSkippableComposable` annotation.
 
+
 ```kotlin
 @NonSkippableComposable
 @Composable
-fun MyNonSkippableComposable {}
+fun MyNonSkippableComposable() {}
 ```
+
+<br />
 
 ### Annotate classes as stable
 
@@ -80,9 +83,10 @@ captures of the lambda.
 
 Consider a case where you have a lambda as in the following example:
 
+
 ```kotlin
 @Composable
-fun MyComposable(unstableObject: Unstable, stableObject: Stable) {
+fun MyComposable(unstableObject: Unstable, stableObject: StableObject) {
     val lambda = {
         use(unstableObject)
         use(stableObject)
@@ -90,12 +94,15 @@ fun MyComposable(unstableObject: Unstable, stableObject: Stable) {
 }
 ```
 
+<br />
+
 With strong skipping enabled, the compiler memoizes the lambda by wrapping it in
 a `remember` call:
 
+
 ```kotlin
 @Composable
-fun MyComposable(unstableObject: Unstable, stableObject: Stable) {
+fun MyComposable(unstableObject: Unstable, stableObject: StableObject) {
     val lambda = remember(unstableObject, stableObject) {
         {
             use(unstableObject)
@@ -104,6 +111,8 @@ fun MyComposable(unstableObject: Unstable, stableObject: Stable) {
     }
 }
 ```
+
+<br />
 
 The keys follow the same comparison rules as composable functions. The runtime
 compares unstable keys using instance equality. It compares stable keys using
@@ -128,9 +137,14 @@ the last composition. This results in recomposition.
 If you have a lambda that you don't want to memoize, use the `@DontMemoize`
 annotation.
 
-    val lambda = @DontMemoize {
-        ...
-    }
+
+```kotlin
+val lambda = @DontMemoize {
+    // ...
+}
+```
+
+<br />
 
 ## APK Size
 

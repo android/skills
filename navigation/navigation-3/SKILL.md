@@ -8,7 +8,7 @@ description: Learn how to install and migrate to Jetpack Navigation 3, and how t
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-19'
+  last-updated: '2026-12-01'
   keywords:
   - recipe
   - Android
@@ -30,7 +30,12 @@ metadata:
   - dialog
   - Hilt
   - ViewModel
-  - View interop.
+  - View interop
+  - DeepLinkSerializer
+  - DeepLinkMatcher
+  - DeepLinkKey
+  - SceneDecorator
+  - NavEntryDecorator.
 ---
 
 *** ** * ** ***
@@ -56,6 +61,7 @@ Code examples showcasing common patterns.
 - *[Basic](references/android/guide/navigation/navigation-3/recipes/basic.md)*: Shows most basic API usage.
 - *[Saveable back stack](references/android/guide/navigation/navigation-3/recipes/basicsaveable.md)*: Shows basic API usage with a persistent back stack.
 - *[Entry provider DSL](references/android/guide/navigation/navigation-3/recipes/basicdsl.md)*: Shows basic API usage using the entryProvider DSL.
+- *[Basic Parcelable](references/android/guide/navigation/navigation-3/recipes/basicparcelable.md)*: Shows how to use Parcelable with Navigation 3 arguments.
 
 ### Common UI
 
@@ -67,6 +73,9 @@ Code examples showcasing common patterns.
 - *[URI with Arguments](references/android/guide/navigation/navigation-3/recipes/deeplinks-uriarguments.md)*: Shows how to parse path and query arguments from a deep link.
 - *[Synthetic BackStack](references/android/guide/navigation/navigation-3/recipes/deeplinks-syntheticbackstack.md)*: Shows how to handle deep links with a synthetic back stack.
 - *[Custom Matcher](references/android/guide/navigation/navigation-3/recipes/deeplinks-custommatcher.md)*: Shows how to implement custom deep link matching logic.
+- *[Custom Serializer](references/android/guide/navigation/navigation-3/recipes/deeplinks-serializer.md)*: Shows how to use a custom DeepLinkSerializer with Kotlinx Serialization to parse non-primitive deep link arguments.
+- *[Composite Filter](references/android/guide/navigation/navigation-3/recipes/deeplinks-compositefilter.md)*: Shows how to combine multiple DeepLinkMatcher.Filter instances using infix operator functions.
+- *[DeepLinkKey](references/android/guide/navigation/navigation-3/recipes/deeplinks-deeplinkkey.md)*: Shows how to associate deep link URI pattern templates with navigation keys using a DeepLinkKey interface.
 
 ### Scenes
 
@@ -79,6 +88,11 @@ Code examples showcasing common patterns.
 - *[BottomSheet](references/android/guide/navigation/navigation-3/recipes/bottomsheet.md)*: Shows how to create a BottomSheet destination.
 - *[List-Detail Scene](references/android/guide/navigation/navigation-3/recipes/scenes-listdetail.md)*: Demonstrates how to implement adaptive list-detail layouts using the Navigation 3 Scenes API.
 - *[Two pane Scene](references/android/guide/navigation/navigation-3/recipes/scenes-twopane.md)*: Demonstrates how to implement adaptive two-pane layouts using the Navigation 3 Scenes API.
+
+#### Scene decorators
+
+- *[Responsive Navigation Scene Decorator](references/android/guide/navigation/navigation-3/recipes/navscenedecorator.md)*: Shows how to use NavigationSceneDecorator to implement responsive navigation UI.
+- *[Dialog Scene Decorator](references/android/guide/navigation/navigation-3/recipes/dialogscenedecorator.md)*: Shows how to use DialogSceneDecorator in Jetpack Compose.
 
 ### Material Adaptive
 
@@ -93,6 +107,7 @@ Code examples showcasing common patterns.
 ### Common back stack behavior
 
 - *[Multiple back stacks](references/android/guide/navigation/navigation-3/recipes/multiple-backstacks.md)*: Shows how to create multiple top level routes, each with its own back stack. Top level routes are displayed in a navigation bar allowing users to switch between them. State is retained for each top level route, and the navigation state persists config changes and process death.
+- *[Retain](references/android/guide/navigation/navigation-3/recipes/retain.md)*: Shows how to retain values for items on the back stack and implement a custom NavEntryDecorator.
 
 ### Conditional navigation
 
@@ -106,6 +121,7 @@ Code examples showcasing common patterns.
 
 - *[Modularized navigation code (Hilt)](references/android/guide/navigation/navigation-3/recipes/modular-hilt.md)*: Demonstrates how to decouple navigation code into separate modules using Hilt or Dagger for DI.
 - *[Modularized navigation code (Koin)](references/android/guide/navigation/navigation-3/recipes/modular-koin.md)*: Demonstrates how to decouple navigation code into separate modules using Koin for DI.
+- *[Dynamic Feature Module](references/android/guide/navigation/navigation-3/recipes/dynamicfeature.md)*: Demonstrates how to implement navigation to dynamic feature modules using Play Feature Delivery.
 
 ### Working with ViewModel
 
@@ -113,7 +129,16 @@ Code examples showcasing common patterns.
 
 - *[Basic ViewModel](references/android/guide/navigation/navigation-3/recipes/passingarguments.md)* : Navigation arguments are passed to a `ViewModel` constructed using `viewModel()`
 
+#### Sharing ViewModels
+
+- *[Shared ViewModel](references/android/guide/navigation/navigation-3/recipes/sharedviewmodel.md)* : Shows how to share a `ViewModel` between different screens using a custom `NavEntryDecorator`.
+
 ### Returning results
 
 - *[Returning Results as Events](references/android/guide/navigation/navigation-3/recipes/results-event.md)* : Returning results as events to content in another `NavEntry`
 - *[Returning Results as State](references/android/guide/navigation/navigation-3/recipes/results-state.md)* : Returning results as state stored in a `CompositionLocal`
+- *[Returning Results as Serializable State](references/android/guide/navigation/navigation-3/recipes/results-serializable.md)*: Returning results as serializable state that survives configuration changes and process death.
+
+### Interoperability
+
+- *[Fragment and View Interop](references/android/guide/navigation/navigation-3/recipes/interop.md)* : Shows how to use `AndroidFragment` and `AndroidView` within a Navigation 3 application.

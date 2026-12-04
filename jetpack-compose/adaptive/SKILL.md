@@ -14,7 +14,7 @@ description: Instructions to make or update an app's UI so that it adapts to dif
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-19'
+  last-updated: '2026-12-03'
   keywords:
   - android
   - ui
