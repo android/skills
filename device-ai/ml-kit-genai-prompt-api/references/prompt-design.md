@@ -4,7 +4,7 @@ formatting prompts for Gemini Nano.
 
 For more general prompt engineering guidance, see [Prompt Engineering
 whitepaper](https://www.kaggle.com/whitepaper-prompt-engineering), [Prompt Engineering for Generative
-AI](https://developer.android.com/machine-learning/resources/prompt-eng), and [Prompt design strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies).
+AI](https://developers.google.com/machine-learning/resources/prompt-eng), and [Prompt design strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies).
 
 Alternatively, to automatically refine and improve prompts, you can use the
 [zero-shot optimizer](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/prompts/zero-shot-optimizer#optimizing_for_smaller_models), which can target on-device models such as
@@ -17,13 +17,13 @@ When designing prompts for Prompt API, use the following techniques:
 - **Provide examples for in-context learning**. Add well-distributed examples to
   your prompt to show Gemini Nano the kind of result you expect.
 
-  Consider using the [prefix caching](https://developer.android.com/agents/skills/device-ai/prompt-api/references/prefix-caching) feature when you use in-context
+  Consider using the [prefix caching](https://developer.android.com/agents/skills/device-ai/ml-kit-genai-prompt-api/references/prefix-caching) feature when you use in-context
   learning, as providing examples makes the prompt longer and increases
   inference time.
 - **Be concise** . Verbose preambles with repeated instructions can produce
   suboptimal results. Keep your prompt focused and to-the-point. If you need to
   repeat a short directive that guides the model's behavior, consider using
-  [system instructions](https://developer.android.com/agents/skills/device-ai/prompt-api/references/system-instructions).
+  [system instructions](https://developer.android.com/agents/skills/device-ai/ml-kit-genai-prompt-api/references/system-instructions).
 
 - **Structure prompts** to generate more effective responses, such as this
   [sample prompt template](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/prompts/prompt-design-strategies#sample-prompt-template) that clearly defines instructions,
@@ -33,7 +33,7 @@ When designing prompts for Prompt API, use the following techniques:
   output length. Carefully consider how you can generate the shortest possible
   output for your use case and do manual post-processing to structure the output
   in the chosen format. To help ensure that the response output is in your
-  preferred format, use the [Structured Output API](https://developer.android.com/agents/skills/device-ai/prompt-api/references/structured-output).
+  preferred format, use the [Structured Output API](https://developer.android.com/agents/skills/device-ai/ml-kit-genai-prompt-api/references/structured-output).
 
 - **Add delimiters** . Use delimiters like `<background_information>`,
   `<instruction>`, and `##` to create separation between different parts of your
@@ -47,7 +47,7 @@ When designing prompts for Prompt API, use the following techniques:
   then do Y...* ), consider breaking the task up and let each Gemini Nano call
   handle a more focused task, while using code to chain multiple calls together.
   If you do need to tackle a complex, reasoning-intensive task all at once,
-  consider using [thinking mode](https://developer.android.com/ml-kit/genai/prompt/android/thinking-mode).
+  consider using [thinking mode](https://developers.google.com/ml-kit/genai/prompt/android/thinking-mode).
 
 - **Use lower temperature values for deterministic tasks** . For tasks such as
   entity extraction or translation that don't rely on creativity, consider

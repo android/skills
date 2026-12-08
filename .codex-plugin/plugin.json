@@ -21,6 +21,8 @@
     "./device-ai/appfunctions",
     "./device-ai/litert/litert-lm",
     "./device-ai/litert/litert-runtime",
+    "./device-ai/ml-kit-genai-decision",
+    "./device-ai/ml-kit-genai-embedding",
     "./device-ai/ml-kit-genai-prompt-api",
     "./device-ai/mlkit-agent-api",
     "./devtools/android-cli",

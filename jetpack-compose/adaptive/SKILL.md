@@ -2,10 +2,11 @@
 name: adaptive
 description: Instructions to make or update an app's UI so that it adapts to different
   Android devices including phones, tablets, foldables, laptops, desktop, TV, Auto,
-  and XR. It includes how to handle different window sizes, pointing devices (such
-  as mouse) and text entry devices (such as keyboard) using the Compose MediaQuery
-  API, and how to preserve UI, navigation, scroll, and media playback state across
-  configuration changes (such as folding/unfolding a foldable, rotating a device,
+  and XR. It includes fixing letterboxing (removing black lines or bars when an app
+  is letterboxed in compatibility mode), handling different window sizes, pointing
+  devices (such as mouse) and text entry devices (such as keyboard) using the Compose
+  MediaQuery API, and preserving UI, navigation, scroll, and media playback state
+  across configuration changes (such as folding/unfolding a foldable, rotating a device,
   or resizing a window). It also covers multi-pane layouts using Navigation3 Scenes,
   adaptive UI components (such as buttons) with varying target sizes, and adaptive
   layouts (including navigation areas - nav rails and nav bars) using the Compose
@@ -14,7 +15,7 @@ description: Instructions to make or update an app's UI so that it adapts to dif
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-03'
+  last-updated: '2026-12-05'
   keywords:
   - android
   - ui
@@ -30,6 +31,8 @@ metadata:
   - keyboard shortcuts
   - tooltips
   - custom cursors
+  - letterboxing
+  - letterbox
 ---
 
 ## Prerequisites
@@ -45,13 +48,14 @@ To make an app adaptive, follow these steps or a subset of them adapting to the
 task.
 
 - Step 1: Verify current UI
-- Step 2: Make the navigation bar adaptive
-- Step 3: Add multi-pane layouts
-- Step 4: Make vertical lists adaptive by changing the number of columns
-- Step 5: Hide app bars when scrolling
-- Step 6: Preserve UI state across configuration changes
-- Step 7: Add desktop experiences
-- Step 8: Support foldable devices
+- Step 2: Fix letterboxing (black lines or bars)
+- Step 3: Make the navigation bar adaptive
+- Step 4: Add multi-pane layouts
+- Step 5: Make vertical lists adaptive by changing the number of columns
+- Step 6: Hide app bars when scrolling
+- Step 7: Preserve UI state across configuration changes
+- Step 8: Add desktop experiences
+- Step 9: Support foldable devices
 
 ## Step 1. Verify current UI
 
@@ -82,7 +86,13 @@ fun FeedScreenPreview() {
 
 <br />
 
-## Step 2. Make the navigation bar adaptive
+## Step 2: Fix letterboxing (black lines or bars)
+
+When the app or a screen is letterboxed (has black lines or bars around it), or
+when asked to remove letterboxing, you must read the
+[Letterboxing reference](references/letterboxing.md) and follow its instructions.
+
+## Step 3. Make the navigation bar adaptive
 
 Bottom navigation bars are optimized for touch input when the user is holding a
 phone in portrait mode. On larger screen hand-held devices, like tablets and
@@ -106,7 +116,7 @@ Steps to migrate:
 - Replace the container that held the navigation bar (often a `Scaffold`) with `NavigationSuiteScaffold` from the Material 3 adaptive layouts library.
 - Supply the navigation items using the `navigationItems` parameter of `NavigationSuiteScaffold`.
 
-### Step 2.1. Control navigation area visibility
+### Step 3.1. Control navigation area visibility
 
 If the navigation bar's visibility changes - it is hidden under certain
 scenarios or on certain screens - this behavior must be maintained with the
@@ -145,7 +155,7 @@ LaunchedEffect(isNavBarVisible){
 
 <br />
 
-## Step 3. Add multi-pane layouts using Navigation 3 Scenes
+## Step 4. Add multi-pane layouts using Navigation 3 Scenes
 
 Analyze the codebase looking for related screens - tapping on something in one
 screen opens another screen that shows information related to the first. There
@@ -155,7 +165,7 @@ IMPORTANT: You must use the Navigation 3 `SceneStrategy` approach to implement
 multi-pane layouts. Do not use `ListDetailPaneScaffold` or
 `SupportingPaneScaffold`.
 
-### Step 3.1. List-detail
+### Step 4.1. List-detail
 
 #### Identify the list and detail screens
 
@@ -190,7 +200,7 @@ presentation).
 For a reference implementation, check the [Nav3 **Material** List Detail
 recipe](references/android/guide/navigation/navigation-3/recipes/material-listdetail.md).
 
-### Step 3.2. Supporting pane
+### Step 4.2. Supporting pane
 
 Identify supporting pane screens where a main screen displays a single item, and
 selecting it opens a "supporting screen" with more details. The supporting
@@ -207,14 +217,14 @@ screen complements the main screen and is shown in a supporting pane.
 - Add metadata using `entry(metadata = ...)` or `NavEntry(metadata = ...)` to the main entry using `SupportingPaneSceneStrategy.mainPane()`
 - Add metadata to the supporting entry using `SupportingPaneSceneStrategy.supportingPane()`
 
-### Step 3.3. Run screenshot tests
+### Step 4.3. Run screenshot tests
 
 If you have made changes, record new reference files. Ask the user to visually
 verify that the new layouts are correct.
 
-## Step 4. Make vertical lists adaptive by changing the number of columns
+## Step 5. Make vertical lists adaptive by changing the number of columns
 
-### Step 4.1. Make lazy lists adaptive
+### Step 5.1. Make lazy lists adaptive
 
 Look for the following vertical list composables: `LazyColumn`,
 `LazyVerticalGrid`, `LazyVerticalStaggeredGrid`.
@@ -226,7 +236,7 @@ Steps to migrate:
 - For `LazyVerticalGrid`: change the `columns` parameter to use `GridCells.Adaptive(<width>.dp)`
 - For `LazyVerticalStaggeredGrid`: change the `columns` parameter to use `StaggeredGridCells.Adaptive(<width>.dp)`
 
-### Step 4.2. Migrate non-lazy lists to Grid
+### Step 5.2. Migrate non-lazy lists to Grid
 
 WARNING: Grid is an experimental API available from Compose 1.11.0-beta01.
 Confirm with the user that they are happy to use an experimental API in their
@@ -271,7 +281,7 @@ Grid(
 `Grid` is an experimental API so add the `@OptIn(ExperimentalGridApi::class)`
 annotation to any function that uses it.
 
-## Step 5: Hide App Bars when scrolling
+## Step 6: Hide App Bars when scrolling
 
 In an app with multiple top-level destinations, each screen must manage its own
 app bar state independently. There are two main scroll behaviors:
@@ -279,7 +289,7 @@ app bar state independently. There are two main scroll behaviors:
 - `exitUntilCollapsedScrollBehavior`: Hides on scroll down, stays hidden while you scroll up until you reach the very top (0 offset).
 - `enterAlwaysScrollBehavior`: Hides on scroll down, shows immediately on scroll up.
 
-## Step 6: Preserve UI state across configuration changes
+## Step 7: Preserve UI state across configuration changes
 
 IMPORTANT: **Never** add `android:configChanges` or `android:screenOrientation`
 to `AndroidManifest.xml` to suppress Activity recreation or lock orientation.
@@ -290,7 +300,7 @@ When fixing state loss across configuration changes, systematically audit
 **every** usage of `remember` across all screens, components, and state holders
 (in other words, do not only search for `remember { mutableStateOf(...) }`):
 
-### Step 6.1. Preserve primitive and custom UI state in Composables
+### Step 7.1. Preserve primitive and custom UI state in Composables
 
 - Replace `remember { mutableStateOf(...) }` with `rememberSaveable { mutableStateOf(...) }` for user input and interactive UI state, such as `TextField` draft text, search queries, scroll position, and toggle states.
 - Key state on relevant identifiers when appropriate (e.g., `rememberSaveable(conversationId) { mutableStateOf("") }`).
@@ -318,7 +328,7 @@ fun MyComposable() {
 
 - Alternatively, annotate the class with `@Serializable` and use `rememberSerializable`.
 
-### Step 6.2. Preserve scroll state in lazy and scrollable layouts
+### Step 7.2. Preserve scroll state in lazy and scrollable layouts
 
 Plain `remember { LazyListState() }`, `remember { LazyGridState() }`, and
 `remember { ScrollState(...) }` do **not** save scroll position across
@@ -335,12 +345,12 @@ functions:
 - `remember { LazyStaggeredGridState() }` -\> `rememberLazyStaggeredGridState()`
 - `remember { ScrollState(initial = 0) }` -\> `rememberScrollState()`
 
-### Step 6.3. Preserve Navigation 3 state and multiple back stacks
+### Step 7.3. Preserve Navigation 3 state and multiple back stacks
 
 Check out the Navigation 3 guide to [Save and manage navigation state](references/android/guide/navigation/navigation-3/save-state.md)
 for details.
 
-### Step 6.4. Preserve media playback state (`ExoPlayer` / Media3)
+### Step 7.4. Preserve media playback state (`ExoPlayer` / Media3)
 
 When an MediaPlayer (such as `ExoPlayer`) is created inside a composable with `remember`, it is
 released on disposal and recreated from scratch on configuration change,
@@ -421,14 +431,14 @@ private fun rememberExoPlayer(@RawRes videoResId: Int, fromUri: Unit.(Uri) -> Me
 
 <br />
 
-## Step 7: Add desktop experiences
+## Step 8: Add desktop experiences
 
-### Step 7.1: Identify the required desktop feature
+### Step 8.1: Identify the required desktop feature
 
 Look at the user's prompt, requirements, or uploaded files to determine which
 desktop feature needs to be implemented.
 
-### Step 7.2: Run feature-specific processing
+### Step 8.2: Run feature-specific processing
 
 Based on the feature identified, you must read the corresponding reference file
 and follow its instructions:
@@ -441,7 +451,7 @@ Each reference starts by searching the whole app for the targets of that
 feature. Write that list down first, implement all of it (not only the first
 screen you open), and re-check the list before you finish.
 
-## Step 8. Support foldable devices
+## Step 9. Support foldable devices
 
 Tabletop mode allows users to view and interact with content while their
 foldable device is placed on a flat surface. The top screen is angled at a

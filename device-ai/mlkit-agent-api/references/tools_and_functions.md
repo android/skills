@@ -12,23 +12,37 @@ generation.
 
 ### 1.1 Declaring an AppFunction
 
-Annotate public methods with
-`@androidx.appfunctions.AppFunctionDeclaration(isDescribedByKDoc = true)`. Tool
-parameter descriptions are extracted automatically from KDoc `@param` tags:
+Declare methods annotated with
+`@androidx.appfunctions.AppFunctionDeclaration(isDescribedByKDoc = true)`
+inside an abstract `AppFunctionService` subclass annotated with
+`@AppFunctionServiceEntryPoint`. Tool parameter descriptions are extracted
+automatically from KDoc `@param` tags:
 
 ```kotlin
 package com.example.ai.agent.tools
 
 import androidx.appfunctions.AppFunctionDeclaration
 import androidx.appfunctions.AppFunctionSerializable
+import androidx.appfunctions.AppFunctionService
+import androidx.appfunctions.AppFunctionServiceEntryPoint
 
-@AppFunctionSerializable
+/**
+ * Scheduled calendar events for a specific date.
+ *
+ * @property date Date string in YYYY-MM-DD format
+ * @property events List of scheduled event descriptions
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
 data class CalendarEvents(
     val date: String,
     val events: List<String>,
 )
 
-class CalendarTools {
+@AppFunctionServiceEntryPoint(
+    serviceName = "CalendarAppFunctionService",
+    appFunctionXmlFileName = "calendar_app_functions",
+)
+abstract class CalendarTools : AppFunctionService() {
 
     /**
      * Fetches scheduled calendar events for a specific date in
@@ -50,11 +64,30 @@ class CalendarTools {
     }
 }
 ```
+
+Register the generated service and XML metadata in `AndroidManifest.xml`:
+
+```xml
+<service
+    android:name="com.example.ai.agent.tools.CalendarAppFunctionService"
+    android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+    android:exported="true">
+    <property
+        android:name="android.app.appfunctions.schema"
+        android:value="app_functions_schema.xsd" />
+    <property
+        android:name="android.app.appfunctions.v2"
+        android:value="calendar_app_functions.xml" />
+    <intent-filter>
+        <action android:name="android.app.appfunctions.AppFunctionService" />
+    </intent-filter>
+</service>
+```
 > \[!NOTE\] **AppFunction Naming, Parameter, and Return Rules**
 >
 > 1. **Tool Naming Conventions** : Use standard Kotlin `camelCase` for tool method names (such as `fetchCalendar` and `updatePreference`). Match KDoc words and compound-word boundaries to the method name (for example, `draftFollowUpEmail` for `"follow-up"`). Gemini Nano decodes tool calls unconstrained and can emit near-miss names when KDoc wording diverges.
 > 2. **Parameters** : Tool methods take domain parameters directly (such as `date`). You don't need a framework context parameter.
-> 3. **Return Types** : AppFunctions must return primitive types (`String`, `Int`, `Boolean`, and other primitives) or data classes annotated with `@AppFunctionSerializable`. Arbitrary `Map<String, Any?>` dictionaries aren't supported by the AppFunctions compiler.
+> 3. **Return Types** : AppFunctions must return primitive types (`String`, `Int`, `Boolean`, and other primitives) or data classes annotated with `@AppFunctionSerializable(isDescribedByKDoc = true)` and `@property` KDoc tags (`1.0.0-beta01+` removed the default argument value). Arbitrary `Map<String, Any?>` dictionaries aren't supported by AppFunctions.
 
 ### 1.2 Declarative path: whole-app discovery and scoping
 
@@ -135,10 +168,16 @@ using `ACCESS_LEVEL_SELF`:
 ```kotlin
 import androidx.appfunctions.AppFunctionAccessLevel
 import androidx.appfunctions.AppFunctionDeclaration
+import androidx.appfunctions.AppFunctionService
+import androidx.appfunctions.AppFunctionServiceEntryPoint
 import androidx.appfunctions.ExperimentalAppFunctionsApi
 import androidx.appfunctions.metadata.AppFunctionMetadata
 
-class SecureAccountTools {
+@AppFunctionServiceEntryPoint(
+    serviceName = "SecureAccountAppFunctionService",
+    appFunctionXmlFileName = "secure_account_app_functions",
+)
+abstract class SecureAccountTools : AppFunctionService() {
 
     /**
      * Updates an internal account preference. Restricted strictly to this app's

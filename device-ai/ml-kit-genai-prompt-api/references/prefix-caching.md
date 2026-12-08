@@ -11,8 +11,8 @@ this feature if you're providing an image in your prompt.
 
 There are two approaches to implement prefix caching: implicit or explicit:
 
-- [Implicit (automatic) prefix caching](https://developer.android.com/agents/skills/device-ai/ml-kit-genai-prompt-api/references/prefix-caching#implicit) is a lightweight approach where the application only needs to define a shared portion of the prompt.
-- [Explicit (manual) prefix caching](https://developer.android.com/agents/skills/device-ai/ml-kit-genai-prompt-api/references/prefix-caching#explicit) allows applications to have more control over caches, including cache creation, querying, and deletion.
+- **Implicit (automatic) prefix caching** is a lightweight approach where the application only needs to define a shared portion of the prompt.
+- **Explicit (manual) prefix caching** allows applications to have more control over caches, including cache creation, querying, and deletion.
 
 ## Use prefix caching implicitly
 
@@ -65,7 +65,7 @@ the following storage considerations in mind:
 - The number of caches is managed by an LRU (Least Recently Used) mechanism. Least used caches are deleted automatically when exceeding the max total cache amount.
 - Prompt cache sizes are dependent on the length of the prefix.
 - To clear all caches created from prefix caching, use the
-  [`generativeMode.clearImplicitCaches()`](https://developer.android.com/android/reference/kotlin/com/google/mlkit/genai/prompt/GenerativeModel#clearCaches%28%29) method.
+  [`generativeModel.clearImplicitCaches()`](https://developers.google.com/android/reference/kotlin/com/google/mlkit/genai/prompt/GenerativeModel#clearImplicitCaches()) method.
 
   > [!NOTE]
   > **Note:** The `clearImplicitCaches()` method is experimental and may change in the future.
@@ -106,6 +106,9 @@ String cacheName = "my_cache";
 String promptPrefix = "Reverse the given sentence: ";
 String dynamicSuffix = "Hello World";
 
+CachesFutures cachesFutures =
+    CachesFutures.from(Generation.INSTANCE.getClient());
+
 // Create a cache
 CachedContext cache = cachesFutures.create(
   new CreateCachedContextRequest.Builder(cacheName, new PromptPrefix(promptPrefix))
@@ -144,14 +147,16 @@ generativeModel.caches.delete(cacheName)
 
 ```java
 String cacheName = "my_cache";
+CachesFutures cachesFutures =
+    CachesFutures.from(Generation.INSTANCE.getClient());
 
 // Query pre-created caches
-for (PrefixCache cache : cachesFutures.list().get()) {
+for (CachedContext cache : cachesFutures.list().get()) {
   // Do something with cache
 }
 
 // Get specific cache
-PrefixCache cache = cachesFutures.get(cacheName).get();
+CachedContext cache = cachesFutures.get(cacheName).get();
 
 // Delete a pre-created cache
 cachesFutures.delete(cacheName);

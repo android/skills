@@ -33,8 +33,8 @@ server](https://developer.android.com/identity/credential-manager#authentication
 7. [**Notify the user**](https://developer.android.com/identity/passkeys/create-passkeys#notify): Notify the user that their passkey has been created.
 
 > [!TIP]
-> **Tip:** To enhance the user experience during sign up, add functionality to [restore credentials](https://developer.android.com/identity/sign-in/restore-credentials) on a new device to let users seamlessly set up their existing accounts on new Android devices, and [suppressing autofill dialogs on
-> credential fields](https://developer.android.com/identity/passkeys/create-passkeys#suppress-autofill).
+> **Tip:** To enhance the user experience during sign-up, add support for [Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials) on new Android devices and [suppress autofill save
+> dialogs on credential fields](https://developer.android.com/identity/passkeys/create-passkeys#suppress-autofill).
 
 ## Add dependencies to your app
 
@@ -301,35 +301,41 @@ email.
 
 ## Enhance the user experience
 
-To enhance the user experience while implementing sign up with Credential
-Manager, consider adding functionality for restore credentials and suppress
-autofill dialogs.
+To enhance the user experience while implementing sign-up with Credential
+Manager, consider adding support for Restore Credentials and suppressing
+autofill save dialogs.
 
 ### Add functionality to restore credentials on a new device
 
-To allow users to seamlessly log into their accounts on a new device, implement
-the [Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials) functionality. Adding restore credentials with
-`BackupAgent` logs users in when they open your restored app on a new device,
-letting them use your app right away.
+User-created passkeys require interactive user verification (`uv = true`) when
+signing in on a new device, so supporting passkeys alone doesn't silently sign
+users back in after a device transfer. To automatically restore active sessions
+when users upgrade to a new device, pair passkeys with
+[Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials). Because Restore Credentials uses the same WebAuthn
+public-key format with silent verification (`uv = false`), your passkey relying
+party server can validate restore keys alongside user-created passkeys.
 
-### Suppress autofill on credential fields (optional)
+We recommend pairing Restore Credentials with [`BackupAgent`](https://developer.android.com/reference/android/app/backup/BackupAgent) when
+`android:allowBackup="true"` so your app restores sign-in silently in the
+background during device setup, before users open your app. Using `BackupAgent`
+isn't required. If your app sets `android:allowBackup="false"`, it can still
+restore sessions on first launch.
 
-For app screens where users are expected to use Credential Manager's bottom
-sheet UI for authentication, add the `isCredential` attribute to the username
-and password fields. This suppresses autofill dialogs (`FillDialog` and
-`SaveDialog`) from overlapping with Credential Manager's bottom sheet UI.
+### Suppress autofill save dialogs (optional)
 
-The `isCredential` attribute is supported on Android 14 and higher.
+If your sign-up flow also saves passwords with Credential Manager using a
+[`CreatePasswordRequest`](https://developer.android.com/reference/androidx/credentials/CreatePasswordRequest) object and the `createCredential` method, Autofill
+with Google can prompt to save the password when the user navigates away,
+causing duplicate save dialogs.
 
-The following example demonstrates how you can add the `isCredential` attribute
-to the relevant username and password fields in the relevant views for your app:
+To suppress the Autofill with Google credential save dialog on Android 8.0
+(API level 26) and higher, combine the case-sensitive
+`saveSuppressionCredential` autofill hint with your existing credential autofill
+hints. For details and Compose and Views examples, see
+[Configure autofill on credential fields](https://developer.android.com/identity/passwords#autofill).
 
-```xml
-<TextView
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-android:isCredential="true" /\>
-```
+> [!NOTE]
+> **Note:** The [`android:isCredential`](https://developer.android.com/reference/android/view/View#attr_android:isCredential) attribute is deprecated and no longer needed. Use the `saveSuppressionCredential` autofill hint instead.
 
 ## Next steps
 

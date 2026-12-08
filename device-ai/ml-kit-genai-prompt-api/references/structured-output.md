@@ -14,12 +14,15 @@ following:
 
 ## Prerequisites
 
-To verify that the Structured Output API is available on the device, use the
-`isStructuredOutputFeatureAvailable()` API. The API returns `true` if the
-Structured Output API is available on the device, and `false` otherwise.
+To verify that the Structured Output API is available on the device, inspect
+`generativeModel.getAvailableFeatures()` and check whether it contains
+`Feature.STRUCTURED_OUTPUT`:
 
 ```kotlin
-suspend fun isStructuredOutputFeatureAvailable(): Boolean
+import com.google.mlkit.genai.prompt.Feature
+
+val isSupported: Boolean =
+    generativeModel.getAvailableFeatures().contains(Feature.STRUCTURED_OUTPUT)
 ```
 
 The Structured Output API also has the following requirements:
@@ -41,7 +44,7 @@ The Structured Output API has the following limitations:
 
 To get started with the Structured Output API, follow these steps:
 
-1. [Add the ML Kit Prompt API as a dependency](https://developer.android.com/agents/skills/device-ai/prompt-api/references/get-started#configure-project) in your
+1. [Add the ML Kit Prompt API as a dependency](https://developer.android.com/agents/skills/device-ai/ml-kit-genai-prompt-api/references/get-started) in your
    app-level `build.gradle.kts` (or `build.gradle`) file, if you haven't
    already.
 
@@ -61,7 +64,7 @@ To get started with the Structured Output API, follow these steps:
    ```kotlin
    dependencies {
        ...
-       ksp("com.google.mlkit:genai-schema-compiler:1.0.0-alpha1")
+       ksp("com.google.mlkit:genai-schema-compiler:1.0.0")
    }
    ```
 
@@ -172,11 +175,14 @@ try {
 } catch (e: GenAiException) {
     // Handle API errors
     when (e.errorCode) {
-        GenAiException.STRUCTURED_OUTPUT_INVALID_CLASS -> {
-            Log.e("StructuredOutput", "The class structure is not supported.")
+        GenAiException.ErrorCode.STRUCTURED_OUTPUT_REQUEST_ERROR -> {
+            Log.e("StructuredOutput", "The class structure or request schema is invalid.")
         }
-        GenAiException.STRUCTURED_OUTPUT_INVALID_VALUE -> {
-            Log.e("StructuredOutput", "The model generated values that violate the schema constraints.")
+        GenAiException.ErrorCode.STRUCTURED_OUTPUT_RESPONSE_ERROR -> {
+            Log.e("StructuredOutput", "The model output could not be parsed or violated schema constraints.")
+        }
+        GenAiException.ErrorCode.STRUCTURED_OUTPUT_MAX_TOKENS_ERROR -> {
+            Log.e("StructuredOutput", "Generation reached the maximum output token limit before completing the JSON object.")
         }
         else -> {
             Log.e("StructuredOutput", "API error: ${e.message}")
@@ -187,36 +193,34 @@ try {
 
 ## Handle finish reasons and errors
 
-When using the Structured Output API, you should handle potential exceptions
-thrown by the API and inspect the `finishReason` property in the response
-candidates if the parsed response is null.
+When using the Structured Output API, handle potential exceptions thrown by
+the API and inspect the `finishReason` property in the response candidates if
+the parsed response is null.
 
 ### finishReason values
 
-The `finishReason` property can take one of the following values:
+The `finishReason` property uses `TypedCandidate.TypedFinishReason` constants:
 
-- `TypedFinishReason.STOP`: The model finished generating successfully and the output matches the schema.
-- `TypedFinishReason.MAX_TOKENS`: The model stopped because it reached the token limit. The output might be incomplete.
-- `TypedFinishReason.PARSE_CLASS_ERROR`: The model completed generation, but the resulting JSON couldn't be parsed into the target Kotlin class.
-- `TypedFinishReason.STRUCTURE_NOT_ANNOTATED`: The target class or its nested classes are missing the required `@Generable` annotation.
-- `TypedFinishReason.STRUCTURE_VALUES_INVALID`: The generated values violated the constraints defined in the `@Guide` annotations (for example value out of range, list size out of bounds).
-- `TypedFinishReason.OTHER`: Generation stopped due to other reasons.
+- `TypedCandidate.TypedFinishReason.STOP`: The model finished generating naturally and the output matches the schema.
+- `TypedCandidate.TypedFinishReason.MAX_TOKENS`: The model stopped because it reached the output token limit. The structured output might be incomplete.
+- `TypedCandidate.TypedFinishReason.OTHER`: Generation stopped for other reasons.
 
 ### Exceptions
 
 The Structured Output API might throw `GenAiException` with the following
-error codes:
+`GenAiException.ErrorCode` values:
 
-- `GenAiException.STRUCTURED_OUTPUT_INVALID_CLASS` (-104): The structure of the annotated class is invalid or contains unsupported types. This is typically a development-time configuration error. Review your `@Generable` data class definition to check that all property types are supported and that there aren't any circular dependencies.
-- `GenAiException.STRUCTURED_OUTPUT_INVALID_VALUE` (-105): The values generated by the model are invalid or fail constraints verification. This is a runtime error. If you encounter this error frequently, consider the following solutions:
+- `GenAiException.ErrorCode.STRUCTURED_OUTPUT_REQUEST_ERROR` (-104): An error occurred during structured output request generation (for example, an invalid or unannotated `@Generable` class structure). Review your `@Generable` data class definition to verify that all property types are supported and that there aren't any circular dependencies.
+- `GenAiException.ErrorCode.STRUCTURED_OUTPUT_RESPONSE_ERROR` (-105): An error occurred while parsing or validating the model's structured response against your `@Generable` class and `@Guide` constraints. Try these steps:
   - Refining your prompt instructions to guide the model more strictly.
-  - Relaxing the constraints (like minimum, maximum, or list size limits) in your `@Guide` annotations if they are too restrictive for the model's capabilities.
+  - Relaxing constraints (such as `minimum`, `maximum`, or list size limits) in your `@Guide` annotations if they are too restrictive.
   - Implementing a fallback strategy in your app, such as retrying the request or displaying a default state.
+- `GenAiException.ErrorCode.STRUCTURED_OUTPUT_MAX_TOKENS_ERROR` (-106): Structured output response processing failed because generation hit the maximum output token limit before closing the JSON object. Increase `maxOutputTokens` or request fewer fields or list items.
 
 ## Count tokens
 
 To check if your structured prompt is within the input token limit, calculate
-the token count using the [`countTokens()`](https://developer.android.com/android/reference/com/google/mlkit/genai/prompt/GenerativeModel#countTokens(com.google.mlkit.genai.prompt.GenerateContentRequest)) method.
+the token count using the [`countTokens()`](https://developers.google.com/android/reference/com/google/mlkit/genai/prompt/GenerativeModel#countTokens(com.google.mlkit.genai.prompt.GenerateContentRequest)) method.
 
 Because structured output requests need to instruct the model on the schema
 structure, counting tokens on just the raw prompt text (using a

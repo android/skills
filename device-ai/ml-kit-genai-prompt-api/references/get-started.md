@@ -5,9 +5,9 @@ This page describes how to do the following:
 - Provide an image input with related text input and receive a response
 
 For more details about the Prompt API, see the
-reference documentation for Kotlin ([com.google.mlkit.genai.prompt](https://developer.android.com/android/reference/kotlin/com/google/mlkit/genai/prompt/package-summary)) and
-Java ([com.google.mlkit.genai.prompt.java](https://developer.android.com/android/reference/com/google/mlkit/genai/prompt/java/package-summary),
-[com.google.mlkit.genai.prompt](https://developer.android.com/android/reference/com/google/mlkit/genai/prompt/package-summary)).
+reference documentation for Kotlin ([com.google.mlkit.genai.prompt](https://developers.google.com/android/reference/kotlin/com/google/mlkit/genai/prompt/package-summary)) and
+Java ([com.google.mlkit.genai.prompt.java](https://developers.google.com/android/reference/com/google/mlkit/genai/prompt/java/package-summary),
+[com.google.mlkit.genai.prompt](https://developers.google.com/android/reference/com/google/mlkit/genai/prompt/package-summary)).
 
 ## Configure project
 
@@ -16,11 +16,11 @@ Java ([com.google.mlkit.genai.prompt.java](https://developer.android.com/android
 
 Add the ML Kit Prompt API as a dependency in your `build.gradle` configuration:
 
-    implementation("com.google.mlkit:genai-prompt:1.0.0-beta2")
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
 
 If you need your responses in a certain format using the Structured Output API,
 you need to configure KSP and add additional dependencies. For details, see
-[Generate structured output](https://developer.android.com/agents/skills/device-ai/prompt-api/references/structured-output).
+[Generate structured output](https://developer.android.com/agents/skills/device-ai/ml-kit-genai-prompt-api/references/structured-output).
 
 ## Implement generative model
 
@@ -181,8 +181,8 @@ GenerateContentResponse response =
         generativeModelFutures.generateContent(requestBuilder.build()).get();
 ```
 
-For more information about the optional parameters, see [Optional
-configurations](https://developer.android.com/agents/skills/device-ai/ml-kit-genai-prompt-api/references/get-started#optional-configurations).
+For more details on optional request parameters, see the
+**Optional configurations** section later in this guide.
 
 ## Provide multimodal (image and text) input
 
@@ -206,8 +206,10 @@ val response = generativeModel.generateContent(
 ```java
 GenerateContentResponse response = generativeModelFutures.generateContent(
     new GenerateContentRequest.Builder(
-        new ImagePart(bitmap),
-        new TextPart("textPrompt"))
+        new Content.Builder()
+            .addPart(new ImagePart(bitmap))
+            .addPart(new TextPart(textPrompt))
+            .build())
     // optional parameters
     .build())
 .get();
@@ -268,7 +270,7 @@ GenerateContentResponse response = generativeModelFutures.generateContent(
   ```
 
 For more information about streaming and non-streaming inference, see [Streaming
-versus non-streaming](https://developer.android.com/ml-kit/genai#streaming-vs-non).
+versus non-streaming](https://developers.google.com/ml-kit/genai#streaming-vs-non).
 
 ## Latency optimization
 
@@ -284,15 +286,16 @@ parameters:
 - `temperature` : Controls the degree of randomness in token selection.
 - `seed` : Enables generating stable and deterministic results.
 - `topK` : Controls randomness and diversity in results.
+- `topP` : Sets the cumulative probability threshold (`0.0f` to `1.0f`, default `1.0f`) for nucleus sampling after `topK` and `temperature`.
 - `candidateCount` : Requests the number of unique responses returned. Note that the exact number of responses may not be the same as `candidateCount` because duplicate responses are automatically removed.
 - `maxOutputTokens` : Defines the maximum number of tokens that can be generated in the response.
 
 For more guidance on setting optional configurations, see
-[`GenerateContentRequest`](https://developer.android.com/android/reference/kotlin/com/google/mlkit/genai/prompt/GenerateContentRequest).
+[`GenerateContentRequest`](https://developers.google.com/android/reference/kotlin/com/google/mlkit/genai/prompt/GenerateContentRequest).
 
 ## Supported features and limitations
 
-- Input must be under 4000 tokens (or approximately 3000 English words). For more information, see the [`countTokens`](https://developer.android.com/android/reference/com/google/mlkit/genai/prompt/GenerativeModel#countTokens(com.google.mlkit.genai.prompt.GenerateContentRequest)) reference.
-- Use cases that require long output (more than 4K tokens) should be avoided.
+- Combined input (`countTokens()`) and output (`maxOutputTokens`) tokens must fit within the model's context window (query `getTokenLimit()`, typically 4,000 tokens or approximately 3,000 English words). For more information, see the [`countTokens`](https://developers.google.com/android/reference/com/google/mlkit/genai/prompt/GenerativeModel#countTokens(com.google.mlkit.genai.prompt.GenerateContentRequest)) reference.
+- Avoid use cases requiring long output exceeding the device token limit.
 - AICore enforces an inference quota per app. For more information, see [Quota
-  per application](https://developer.android.com/ml-kit/genai#quota-per).
+  per application](https://developers.google.com/ml-kit/genai#quota-per).

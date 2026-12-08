@@ -12,12 +12,12 @@ Common use cases include:
 ## Prerequisites
 
 System instructions work on devices running Gemini Nano V3 and higher. For a
-list of supported devices, see [Prompt API device support](https://developer.android.com/ml-kit/genai#prompt-device).
+list of supported devices, see [Prompt API device support](https://developers.google.com/ml-kit/genai#prompt-device).
 
 ## Limitations
 
 We don't recommend using system instructions with
-[prefix caching](https://developer.android.com/agents/skills/device-ai/prompt-api/references/prefix-caching). In general, use system instructions for
+[prefix caching](https://developer.android.com/agents/skills/device-ai/ml-kit-genai-prompt-api/references/prefix-caching). In general, use system instructions for
 short instructions that define how the model should behave; use prefix
 caching if you need to repeat a large part of your prompt across queries and
 need to optimize performance.

@@ -62,7 +62,7 @@ Follow the case that applies:
 6. **Compose:** When the app's main-thread time in the symptom window, in any
    state, is inside `Recomposer:*`, `Compose:*`, `AndroidOwner:*` or `compose:*`
    slices, also follow
-   `$SKILL_ROOT/workflows/perfetto-trace-analysis/references/compose.md`.
+   `$SKILL_ROOT/workflows/system-trace-analysis/references/compose.md`.
 
 ## Report
 
