@@ -3,6 +3,19 @@ Display Glasses [](https://developer.android.com/develop/xr/devices#audio-displa
 
 <br />
 
+
+## Android skills
+
+[View on GitHub](https://github.com/android/skills/tree/main/xr/projected-hardware)
+
+### Access XR projected hardware
+
+Use the projected hardware [Android skill](https://developer.android.com/tools/agents/android-skills) to access and manage hardware like cameras and microphones on audio glasses and display glasses. To install the skill from the [Android CLI](https://developer.android.com/tools/agents/android-cli), run:
+
+    android skills add projected-hardware
+
+<br />
+
 After you've [requested and been granted the necessary permissions](https://developer.android.com/develop/xr/jetpack-xr-sdk/request-hardware-permissions), your app
 can access the hardware on the audio glasses or display glasses. The key to
 accessing the glasses' hardware (instead of the phone's hardware), is to use a

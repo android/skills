@@ -220,7 +220,7 @@ especially if R8 renames class or method names. To get stack traces that
 correctly correspond to your source code, see [Recover the original stack
 trace](https://developer.android.com/topic/performance/app-optimization/troubleshoot-the-optimization#unclear-or).
 
-If R8 is enabled, you should also [create Startup Profiles](https://developer.android.com/topic/performance/baselineprofiles/dex-layout-optimizations) for even better
+If R8 is enabled, you should also [create Startup Profiles](https://developer.android.com/topic/performance/startupprofiles/dex-layout-optimizations) for even better
 startup performance.
 
 If you enable app optimization and it causes errors, here are some strategies to
@@ -232,7 +232,7 @@ fix them:
   optimization](https://developer.android.com/topic/performance/app-optimization/choose-libraries-wisely).
 
 > [!CAUTION]
-> **Caution:** Tools that replace or modify R8's output can negatively impact runtime performance. R8 is careful about including and testing many optimizations at the code level, in [DEX layout](https://developer.android.com/topic/performance/baselineprofiles/dex-layout-optimizations), and in correctly producing Baseline Profiles - other tools producing or modifying DEX files can break these optimizations, or otherwise regress performance.
+> **Caution:** Tools that replace or modify R8's output can negatively impact runtime performance. R8 is careful about including and testing many optimizations at the code level, in [DEX layout](https://developer.android.com/topic/performance/startupprofiles/dex-layout-optimizations), and in correctly producing Baseline Profiles - other tools producing or modifying DEX files can break these optimizations, or otherwise regress performance.
 
 If you are interested in optimizing your build speed, see [Configure how R8
 runs](https://developer.android.com/build/r8-execution-profiles) for information on how to configure R8 based on your environment.

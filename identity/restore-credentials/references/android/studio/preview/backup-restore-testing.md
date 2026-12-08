@@ -82,7 +82,7 @@ backup and restore testing:
 |---|---|---|
 | Android Studio | Rabbit 2 Canary 1 | Rabbit 2 Canary 4 or higher |
 | Android Gradle plugin (AGP) | 9.5.0-alpha06 | 9.5.0-alpha09 or higher |
-| `androidx.test.backup` libraries | 1.0.0-alpha01 | 1.0.0-alpha04 or higher |
+| `androidx.test.backup` libraries | 1.0.0-alpha01 | 1.0.0-alpha05 or higher |
 
 Each preview version of AGP requires the matching preview version of Android
 Studio. For more information, see [AGP previews](https://developer.android.com/studio/preview/features#agp-previews).
@@ -112,7 +112,7 @@ android {
     testOptions {
         backupTests {
             create("backupTest") {
-                backupTestLibraryVersion = "1.0.0-alpha04"
+                backupTestLibraryVersion = "1.0.0-alpha05"
             }
         }
     }
@@ -123,7 +123,7 @@ The suite name, `backupTest` in this example, determines the source set
 directories and the Gradle task names. You can customize the suite with the
 following optional properties:
 
-- Use `backupTestLibraryVersion` to set the version of the `androidx.test.backup` libraries that AGP adds to the suite, such as `"1.0.0-alpha04"`. This property is optional. If you omit it, AGP falls back to a default library version based on the AGP version. The examples on this page require version 1.0.0-alpha04 or higher.
+- Use the `backupTestLibraryVersion` property to set the version of the `androidx.test.backup` libraries that AGP adds to the suite, such as `"1.0.0-alpha05"`. This property is optional. If you omit it, AGP falls back to a default library version based on the AGP version. The examples on this page require version 1.0.0-alpha04 or higher.
 - Use `targetVariants` to specify the build variants that the suite tests, such as `targetVariants.add("demoDebug")`. This property is optional. If you omit it, the suite tests the variants of your module's `testBuildType`, which is `debug` by default. We recommend testing a debuggable variant because the cloud and device-to-device transport modes require a debuggable app.
 
 AGP adds the host library, `androidx.test.backup:backup-host`, and JUnit 5 to
@@ -185,11 +185,10 @@ the data to seed, a directory for the backup file, and a transport mode. The
 method runs the following steps on the device:
 
 1. Seeds each storage domain.
-2. Stops the app.
-3. Backs up the app.
-4. Clears the app's data.
-5. Restores the backup.
-6. Verifies that each storage domain has the seeded value or is absent when wrapped in `StorageDomain.ExcludedData`.
+2. Backs up the app.
+3. Clears the app's data.
+4. Restores the backup.
+5. Verifies that each storage domain has the seeded value or is absent when wrapped in `StorageDomain.ExcludedData`.
 
 If a step fails, the method throws an exception, which fails the test. The
 following example tests `SharedPreferences`, Preferences DataStore, SQLite, an
@@ -668,9 +667,17 @@ After a test run completes, AGP generates an HTML test report at
 `{module}/build/reports/tests/{taskName}/index.html`, such as
 `app/build/reports/tests/testDebugBackupTestDefaultTestSuite/index.html`.
 
-When a test fails, the test framework saves logcat from each device that the
-test used and lists the saved file paths in the failure output. To turn off log
-saving, pass `-Dandroidx.test.backup.device.logs.enabled=false`.
+When a test fails, the test framework identifies the failed step and saves
+logcat from each device used. It lists the saved file paths in the failure
+output. With AGP 9.6.0-alpha04 or higher, the framework also diagnoses backup
+rule issues and publishes host and device logs as JUnit file attachments.
+
+To customize log and artifact capture, pass the following system properties with
+the `-D` option:
+
+- `androidx.test.backup.device.logs.enabled=false`: Turns off saving device logs when tests fail.
+- `androidx.test.backup.report.captureLogcatOnPass=true`: Saves device logcat for passing tests as well. Requires AGP 9.6.0-alpha04 or higher.
+- `androidx.test.backup.report.includeRawArchives=true`: Attaches raw backup archives to test report artifacts. Requires AGP 9.6.0-alpha04 or higher.
 
 ## Troubleshoot failed restores
 

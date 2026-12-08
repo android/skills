@@ -12,7 +12,7 @@ description: Migrate Android TV apps from legacy Leanback UI Toolkit, Android Vi
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-01'
+  last-updated: '2026-12-06'
   keywords:
   - Android TV
   - Jetpack Compose

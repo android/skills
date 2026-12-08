@@ -90,6 +90,16 @@ public object ProjectedContext {
      */
     @JvmStatic
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    @Deprecated(
+        message =
+            "Use Context.createDeviceContext(Context.DEVICE_ID_DEFAULT) to create the host device " +
+                "context instead.",
+        replaceWith =
+            ReplaceWith(
+                "context.createDeviceContext(Context.DEVICE_ID_DEFAULT)",
+                "android.content.Context",
+            ),
+    )
     public fun createHostDeviceContext(context: Context): Context =
         context.createDeviceContext(Context.DEVICE_ID_DEFAULT)
 
@@ -164,7 +174,7 @@ public object ProjectedContext {
         context: Context,
         coroutineContext: CoroutineContext,
     ): Flow<Boolean> {
-        val hostContext = createHostDeviceContext(context)
+        val hostContext = context.createDeviceContext(Context.DEVICE_ID_DEFAULT)
         return callbackFlow {
             val coroutineDispatcher =
                 coroutineContext[ContinuationInterceptor] as? CoroutineDispatcher
