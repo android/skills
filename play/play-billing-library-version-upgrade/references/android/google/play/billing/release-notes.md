@@ -17,6 +17,29 @@ To activate the skill, try the following prompt:
 
 <br />
 
+## Google Play Billing Library 9.2.1 Release (2026-12-08)
+
+Version 9.2.1 of the Google Play Billing Library and Kotlin extensions are now available.
+
+### Summary of changes
+
+- New APIs for [cross-sell](https://developer.android.com/google/play/billing/cross-sell):
+  - Added [`BillingClient.FeatureType.CROSS_SELL`](https://developer.android.com/reference/com/android/billingclient/api/BillingClient.FeatureType#CROSS_SELL) to check whether cross-sell is supported.
+  - Added [`QueryProductDetailsParams.Builder.setProductPackageName()`](https://developer.android.com/reference/com/android/billingclient/api/QueryProductDetailsParams.Builder#setProductPackageName(java.lang.String)) to query products defined in another authorized app.
+  - Added [`ProductDetails.getPackageName()`](https://developer.android.com/reference/com/android/billingclient/api/ProductDetails#getPackageName()) to retrieve the owning app's package name.
+  - Added [`ProductDetails.getPackageDisplayName()`](https://developer.android.com/reference/com/android/billingclient/api/ProductDetails#getPackageDisplayName()) to retrieve the owning app's display name.
+  - Added [`ProductDetails.getIconUrl()`](https://developer.android.com/reference/com/android/billingclient/api/ProductDetails#getIconUrl()) to retrieve the owning app's icon URL.
+  - Added [`UnfetchedProduct.StatusCode.NOT_ELIGIBLE_FOR_CROSS_SELL`](https://developer.android.com/reference/com/android/billingclient/api/UnfetchedProduct.StatusCode#NOT_ELIGIBLE_FOR_CROSS_SELL) to indicate when a requested product is not eligible for cross-sell.
+- New APIs for [subscription plan transitions](https://developer.android.com/google/play/billing/subscription-transition-plans):
+  - Added [`ProductDetails.SubscriptionOfferDetails.getTransitionPlanDetails()`](https://developer.android.com/reference/com/android/billingclient/api/ProductDetails.SubscriptionOfferDetails#getTransitionPlanDetails()) and [`ProductDetails.TransitionPlanDetails`](https://developer.android.com/reference/com/android/billingclient/api/ProductDetails.TransitionPlanDetails) to describe the plan a subscription offer transitions to, for example from a student plan to a standard base plan.
+- New APIs for [in-app subscription management](https://developer.android.com/google/play/billing/subscription-management-actions):
+  - Added [`BillingClient.getSupportedSubscriptionManagementActions()`](https://developer.android.com/reference/com/android/billingclient/api/BillingClient#getSupportedSubscriptionManagementActions()) and [`Purchase.getAvailableSubscriptionManagementActions()`](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getAvailableSubscriptionManagementActions()) to discover the subscription management actions available in the app.
+  - Added [`BillingClient.launchSubscriptionManagementActionFlow()`](https://developer.android.com/reference/com/android/billingclient/api/BillingClient#launchSubscriptionManagementActionFlow(android.app.Activity,com.android.billingclient.api.SubscriptionManagementActionFlowParams,com.android.billingclient.api.SubscriptionManagementActionFlowResponseListener)), [`SubscriptionManagementActionFlowParams`](https://developer.android.com/reference/com/android/billingclient/api/SubscriptionManagementActionFlowParams), [`SubscriptionManagementActionFlowParams.SubscriptionManagementAction`](https://developer.android.com/reference/com/android/billingclient/api/SubscriptionManagementActionFlowParams.SubscriptionManagementAction), [`SubscriptionManagementActionFlowResponse`](https://developer.android.com/reference/com/android/billingclient/api/SubscriptionManagementActionFlowResponse), and [`SubscriptionManagementActionFlowResponseListener`](https://developer.android.com/reference/com/android/billingclient/api/SubscriptionManagementActionFlowResponseListener) to launch a subscription management flow from your app, such as cancel or restore a subscription.
+- Item-level product details and auto-renewal status for purchases:
+  - Added [`Purchase.getProductsList()`](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getProductsList()) and [`Purchase.Product`](https://developer.android.com/reference/com/android/billingclient/api/Purchase.Product) (with [`Purchase.Product.getProductId()`](https://developer.android.com/reference/com/android/billingclient/api/Purchase.Product#getProductId()), [`Purchase.Product.getQuantity()`](https://developer.android.com/reference/com/android/billingclient/api/Purchase.Product#getQuantity()), and [`Purchase.Product.isAutoRenewing()`](https://developer.android.com/reference/com/android/billingclient/api/Purchase.Product#isAutoRenewing())) to read per-item product IDs, quantities, and auto-renewal status in a purchase.
+  - Deprecated [`Purchase.getProducts()`](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getProducts()), [`Purchase.getQuantity()`](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getQuantity()), and [`Purchase.isAutoRenewing()`](https://developer.android.com/reference/com/android/billingclient/api/Purchase#isAutoRenewing()). Use [`Purchase.getProductsList()`](https://developer.android.com/reference/com/android/billingclient/api/Purchase#getProductsList()) and the corresponding [`Purchase.Product`](https://developer.android.com/reference/com/android/billingclient/api/Purchase.Product) getters instead.
+- [Billing Choice](https://developer.android.com/google/play/billing/billingchoice): added [`GetBillingChoiceInfoParams.ImageLayout.RECTANGULAR_FIVE_BY_ONE`](https://developer.android.com/reference/com/android/billingclient/api/GetBillingChoiceInfoParams.ImageLayout#RECTANGULAR_FIVE_BY_ONE) to [`GetBillingChoiceInfoParams.ImageLayout`](https://developer.android.com/reference/com/android/billingclient/api/GetBillingChoiceInfoParams.ImageLayout) for 5:1 form-of-payment images.
+
 ## Google Play Billing Library 9.1.0 Release (2026-06-18)
 
 Version 9.1.0 of the Google Play Billing Library and Kotlin extensions are now available.
@@ -526,7 +549,7 @@ plugin are now available.
 ### Java and Kotlin Bug fixes
 
 - Fix memory leak when [`endConnection()`](https://developer.android.com/reference/com/android/billingclient/api/BillingClient#endConnection()) is called.
-- Fix issue when the Google Play Billing Library is used by apps which use the single task launch mode. A [`onPurchasesUpdated()`](https://developer.android.com/reference/com/android/billingclient/api/PurchasesUpdatedListener#onpurchasesupdated) callback will be triggered when an app is resumed from the Android launcher and the billing dialog was visible prior to being suspended.
+- Fix issue when the Google Play Billing Library is used by apps which use the single task launch mode. An [`onPurchasesUpdated()`](https://developer.android.com/reference/com/android/billingclient/api/PurchasesUpdatedListener#onpurchasesupdated) callback will be triggered when an app is resumed from the Android launcher and the billing dialog was visible prior to being suspended.
 
 ### Unity Bug fixes
 
@@ -587,7 +610,7 @@ of this update, the developer payload functionality has been deprecated and will
 be removed in a future release. For more information, including recommended
 alternatives, see [Developer payload](https://developer.android.com/google/play/billing/developer-payload).
 
-### Google Play Billing Billing Library 2 for Unity
+### Google Play Billing Library 2 for Unity
 
 In addition to the current Java and Kotlin versions of Google Play Billing
 Library 2, we released a version of the library for use with Unity. Game
@@ -1207,7 +1230,7 @@ public void onConsumeResponse(@BillingResponse int responseCode, String outToken
 #### Unwrapped PurchaseResult object
 
 [`PurchaseResult`](https://developer.android.com/reference/com/android/billingclient/api/Purchase.PurchasesResult.html)
-has been unwraped to be consistent across our API:
+has been unwrapped to be consistent across our API:
 
 ### Kotlin
 

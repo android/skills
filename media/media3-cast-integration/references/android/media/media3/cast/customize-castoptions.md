@@ -9,7 +9,7 @@ media session management.
 
 For a basic setup that uses the default Cast receiver application, call
 `Cast.getSingletonInstance(this).initialize()` with no arguments (equivalent to
-passing [`CastParams.DEFAULT`](https://developer.android.com/reference/kotlin/androidx/media3/cast/CastParams#DEFAULT())).
+passing [`CastParams.DEFAULT`](https://developer.android.com/reference/kotlin/androidx/media3/cast/CastParams#DEFAULT)).
 
 To customize your configuration, build a [`CastParams`](https://developer.android.com/reference/kotlin/androidx/media3/cast/CastParams) instance with
 [`CastParams.Builder`](https://developer.android.com/reference/kotlin/androidx/media3/cast/CastParams.Builder) and pass it to `initialize(castParams)`:

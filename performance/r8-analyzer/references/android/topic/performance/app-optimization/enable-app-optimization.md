@@ -166,6 +166,7 @@ best practices:
 - Enable [obfuscation, optimization, and shrinking](https://developer.android.com/topic/performance/app-optimization/adopt-optimizations-incrementally)
 - Enable resource shrinking and [optimized resource shrinking](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization#optimize-resource-shrinking)
 - [Refine keep rules](https://developer.android.com/topic/performance/app-optimization/keep-rules-best-practices) to allow maximum optimization of classes, fields and methods.
+- Use [Jetpack Keep annotations](https://developer.android.com/topic/performance/app-optimization/jetpack-keep-annotations) (in alpha) to declare reflection in your own code and generate narrowly scoped, conditional keep rules.
 
 To help you refine keep rules, use the [R8 Configuration Analyzer](https://developer.android.com/topic/performance/app-optimization/r8-configuration-analyzer).
 
@@ -226,7 +227,7 @@ startup performance.
 If you enable app optimization and it causes errors, here are some strategies to
 fix them:
 
-- [Add keep rules](https://developer.android.com/topic/performance/app-optimization/add-keep-rules) to keep some code untouched.
+- [Add keep rules](https://developer.android.com/topic/performance/app-optimization/add-keep-rules) to keep some code untouched. If your own code uses reflection, you can [generate keep rules from annotations](https://developer.android.com/topic/performance/app-optimization/jetpack-keep-annotations) instead of writing them manually.
 - [Adopt optimizations incrementally](https://developer.android.com/topic/performance/app-optimization/adopt-optimizations-incrementally).
 - Update your code to [use libraries that are better suited for
   optimization](https://developer.android.com/topic/performance/app-optimization/choose-libraries-wisely).

@@ -10,7 +10,7 @@ description: Provides guidelines for developing projected Android XR apps for di
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-04'
+  last-updated: '2026-12-13'
   keywords:
   - Jetpack Compose Glimmer
   - display glasses
@@ -132,13 +132,46 @@ metadata:
 
               val controller = ProjectedDisplayController.create(this@ProjectedMainActivity)
               displayController = controller
+
+              keepScreenOn(controller)
+
               val observer = GlassesLifecycleObserver(
                   context = this@ProjectedMainActivity,
                   controller = controller,
                   onVisualsChanged = { visualsOn -> areVisualsOn = visualsOn }
               )
               lifecycle.addObserver(observer)
+
+              observePresentationMode(controller)
           }
+      }
+
+      private val presentationModeListener =
+          Consumer<ProjectedDisplayController.PresentationModeFlags> { presentationModeFlags ->
+              areVisualsOn = presentationModeFlags.hasPresentationMode(PresentationMode.VISUALS_ON)
+              // Tune visual UI and audio verbosity based on areVisualsOn.
+          }
+
+      private suspend fun observePresentationMode(controller: ProjectedDisplayController) {
+          repeatOnLifecycle(Lifecycle.State.STARTED) {
+              controller.addPresentationModeChangedListener(listener = presentationModeListener)
+              try {
+                  awaitCancellation()
+              } finally {
+                  controller.removePresentationModeChangedListener(presentationModeListener)
+              }
+          }
+      }
+
+      private fun keepScreenOn(controller: ProjectedDisplayController) {
+          controller.addLayoutParamsFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      }
+
+      private fun onActiveInteractionFinished() {
+          // Clear FLAG_KEEP_SCREEN_ON as soon as it is no longer needed to save battery.
+          displayController?.removeLayoutParamsFlags(
+              WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+          )
       }
   }
   ```

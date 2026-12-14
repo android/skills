@@ -82,7 +82,7 @@ backup and restore testing:
 |---|---|---|
 | Android Studio | Rabbit 2 Canary 1 | Rabbit 2 Canary 4 or higher |
 | Android Gradle plugin (AGP) | 9.5.0-alpha06 | 9.5.0-alpha09 or higher |
-| `androidx.test.backup` libraries | 1.0.0-alpha01 | 1.0.0-alpha05 or higher |
+| `androidx.test.backup` libraries | 1.0.0-alpha01 | 1.0.0-alpha06 or higher |
 
 Each preview version of AGP requires the matching preview version of Android
 Studio. For more information, see [AGP previews](https://developer.android.com/studio/preview/features#agp-previews).
@@ -112,7 +112,7 @@ android {
     testOptions {
         backupTests {
             create("backupTest") {
-                backupTestLibraryVersion = "1.0.0-alpha05"
+                backupTestLibraryVersion = "1.0.0-alpha06"
             }
         }
     }
@@ -123,7 +123,7 @@ The suite name, `backupTest` in this example, determines the source set
 directories and the Gradle task names. You can customize the suite with the
 following optional properties:
 
-- Use the `backupTestLibraryVersion` property to set the version of the `androidx.test.backup` libraries that AGP adds to the suite, such as `"1.0.0-alpha05"`. This property is optional. If you omit it, AGP falls back to a default library version based on the AGP version. The examples on this page require version 1.0.0-alpha04 or higher.
+- Use the `backupTestLibraryVersion` property to set the version of the `androidx.test.backup` libraries that AGP adds to the suite, such as `"1.0.0-alpha06"`. This property is optional. If you omit it, AGP falls back to a default library version based on the AGP version. The examples on this page require version 1.0.0-alpha06 or higher.
 - Use `targetVariants` to specify the build variants that the suite tests, such as `targetVariants.add("demoDebug")`. This property is optional. If you omit it, the suite tests the variants of your module's `testBuildType`, which is `debug` by default. We recommend testing a debuggable variant because the cloud and device-to-device transport modes require a debuggable app.
 
 AGP adds the host library, `androidx.test.backup:backup-host`, and JUnit 5 to
@@ -186,7 +186,7 @@ method runs the following steps on the device:
 
 1. Seeds each storage domain.
 2. Backs up the app.
-3. Clears the app's data.
+3. Resets the app by clearing its data, or by reinstalling it when you pass the `AppResetMode.REINSTALL` value to the `resetMode` parameter.
 4. Restores the backup.
 5. Verifies that each storage domain has the seeded value or is absent when wrapped in `StorageDomain.ExcludedData`.
 
@@ -357,7 +357,8 @@ class ThemeBackupTest {
             storage = StorageDomain.CustomData(
                 populateAction = SEED_THEME,
                 verifyAction = VERIFY_THEME,
-                args = mapOf("theme" to "dark"),
+                populateArgs = mapOf("theme" to "dark"),
+                verifyArgs = mapOf("theme" to "dark"),
             ),
             outputDir = outputDir,
             mode = BackupTransportMode.CLOUD_ENCRYPTED,
@@ -512,8 +513,9 @@ runs, so use the `--tests` option to run only the tests that need them.
 ### Test Restore Credentials
 
 If your app uses [Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials), test that its
-restore key survives a backup and restore. The cloud and device-to-device modes
-back up the key with your app's data, but `LOCAL` doesn't.
+restore key survives a backup and restore. The `CLOUD_ENCRYPTED` and
+`DEVICE_TO_DEVICE` modes include the restore key, but `CLOUD_UNENCRYPTED` and
+`LOCAL` don't.
 
 Write device actions that create the key and get it with Credential Manager. The
 create action returns the key's credential ID, so that the verify action can
@@ -580,6 +582,7 @@ target device, and verifies that the credential ID matches:
 ```kotlin
 package com.example.myapp
 
+import androidx.test.backup.host.AppResetMode
 import androidx.test.backup.host.BackupRestoreController
 import androidx.test.backup.host.BackupRestoreExtension
 import androidx.test.backup.host.BackupTransportMode
@@ -603,7 +606,7 @@ class RestoreKeyTest {
         @Device(role = "target") target: BackupRestoreController,
         @TempDir outputDir: Path,
     ): Unit = runBlocking {
-        // Clears target (including any existing restore key) before restoring.
+        // Reinstalls the app on target so any existing restore key is cleared.
         source.runBackupRestoreFlow(
             storage = StorageDomain.CustomData(
                 populateAction = CREATE_RESTORE_KEY,
@@ -612,22 +615,28 @@ class RestoreKeyTest {
             outputDir = outputDir,
             mode = BackupTransportMode.DEVICE_TO_DEVICE,
             restoreOn = target,
+            resetMode = AppResetMode.REINSTALL,
         )
     }
 }
 ```
+
+On API level 34 and lower, clearing app data can retain a recently restored key.
+Use the `AppResetMode.REINSTALL` value or the `reinstallApp` method to clear it.
+If your app sets `android:allowBackup="false"`, you can still test restore keys
+in the `DEVICE_TO_DEVICE` mode using `StorageDomain.CustomData`.
 
 To create a key with `isCloudBackupEnabled` set to `true`, the default, the
 source device needs a Google Account with backup turned on and a screen lock.
 Otherwise, Credential Manager throws
 [`E2eeUnavailableException`](https://developer.android.com/reference/kotlin/androidx/credentials/exceptions/restorecredential/E2eeUnavailableException).
 
-Unlike a cloud restore on a new device, the cloud modes don't require the same
-Google Account or the source device's screen lock, and they restore keys created
-with `isCloudBackupEnabled` set to `false`.
+Unlike a cloud restore on a new device, the `CLOUD_ENCRYPTED` mode doesn't
+require the same Google Account or the source device's screen lock. It also
+restores keys created with `isCloudBackupEnabled` set to `false`.
 
 > [!CAUTION]
-> **Caution:** Backup files from the cloud and device-to-device modes contain the restore key without encryption. Treat them as secrets.
+> **Caution:** Backup files from the `CLOUD_ENCRYPTED` and `DEVICE_TO_DEVICE` modes contain the restore key without encryption. Treat them as secrets.
 
 ### Keep app data between tests
 
@@ -684,7 +693,7 @@ the `-D` option:
 A cloud or device-to-device restore fails with an error message in the
 following cases:
 
-- **Google Play services skips your app** , for example because its application ID starts with `com.google.` or `com.android.`, its backup is empty, or it sets `android:allowBackup="false"`. To test an app with such an application ID, use the `LOCAL` mode.
+- **Google Play services skips your app** , for example because its application ID starts with `com.google.` or `com.android.`, its backup is empty, or it sets `android:allowBackup="false"`. To test an app with such an application ID, use the `LOCAL` mode. For other apps, restores that contain only a restore credential succeed with the `performRestore` method or a `StorageDomain.CustomData` flow.
 - **The Google Play services version is lower than 26.33.30** on a device or emulator that runs API level 36.1 or higher. Update Google Play services through the Play Store on the device, or use a system image that comes with version 26.33.30 or higher.
 
 ## Known issues and limitations

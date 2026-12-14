@@ -1,14 +1,15 @@
-## 1. Host-evaluated local state (`rememberMutableRemoteInt` and `valueChange`)
+## 1. Host-evaluated local state (`MutableRemoteInt` and `valueChangeAction`)
 
 A Wear OS widget renders inside the system host process. Standard Jetpack
 Compose in-memory state (`mutableStateOf`, `mutableIntStateOf`) can't recompose
 when tapped on the watch surface.
 
-Allocate a remote state register with `rememberMutableRemoteInt(initialValue)`.
-Mutate it directly inside the host player using
-`valueChange(remoteInt, remoteInt + delta)` without an IPC round-trip:
+Allocate a remote state register with
+`remember { MutableRemoteInt(initialValue) }`. Mutate it directly inside the
+host player using `valueChangeAction(remoteInt, remoteInt + delta)` without an
+IPC round-trip:
 
-- Call `remoteInt.toRemoteString` as a **member function** on `RemoteInt` (for example, `"Label: ".rs + remoteInt.toRemoteString`). **NEVER** import `toRemoteString` as a top-level extension.
+- Call zero-argument `remoteInt.toRemoteString` as a **member function** on `RemoteInt` (for example, `"Label: ".rs + remoteInt.toRemoteString()`). **NEVER** import zero-argument `toRemoteString` as a top-level extension. For custom number formatting (such as ungrouped or zero-padded digits), import the `RemoteInt.toRemoteString(DecimalFormat)` extension from `androidx.compose.remote.creation.compose.state`.
 
 ```kotlin
 import androidx.compose.remote.creation.compose.action.valueChangeAction
@@ -51,14 +52,15 @@ fun StatefulAdjusterSection() {
 }
 ```
 
-## 2. Activity launches and background refresh callbacks (`pendingIntentAction`)
+## 2. Activity launches and background refresh callbacks (`rememberPendingIntentAction`)
 
-Use `pendingIntentAction` to launch an `Activity` (such as `MainActivity`) or
-dispatch a background `BroadcastReceiver` refresh when tapped:
+Use `rememberPendingIntentAction` to launch an `Activity` (such as
+`MainActivity`) or dispatch a background `BroadcastReceiver` refresh when
+tapped:
 
-- Always pass a `(Context) -> PendingIntent` lambda: `pendingIntentAction { ctx -> PendingIntent.getActivity(...) }` or `pendingIntentAction { ctx -> PendingIntent.getBroadcast(...) }`.
-- Attach the returned `Action` either to `RemoteButton(onClick = action)` or to any container using `RemoteModifier.clickable(action)`.
-- In a `BroadcastReceiver`, call `goAsync` and invoke `widget.triggerUpdateAll(context)` to refresh all active widget instances. Register the `<receiver>` in `AndroidManifest.xml` when using a manifest broadcast.
+- Always pass a `(Context) -> PendingIntent` lambda: `rememberPendingIntentAction { ctx -> PendingIntent.getActivity(...) }` or `rememberPendingIntentAction { ctx -> PendingIntent.getBroadcast(...) }`.
+- Attach the returned `RemoteAction` either to `RemoteButton(onClick = action)` or to any container using `RemoteModifier.clickable(action)`.
+- In a `BroadcastReceiver`, call `goAsync` and invoke `widget.triggerUpdateAll(context)` inside a `try` block that rethrows `CancellationException` and catches other update errors (such as `WearWidgetContentTooLargeException`) before calling `pendingResult.finish`. Register the `<receiver>` in `AndroidManifest.xml` when using a manifest broadcast.
 
 ```kotlin
 import android.app.PendingIntent

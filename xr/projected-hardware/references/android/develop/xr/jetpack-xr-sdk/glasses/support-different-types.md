@@ -1,34 +1,34 @@
 <br />
 
 
-Applicable XR devices This guidance helps you build experiences for these types of XR devices. [Learn about XR device types →](https://developer.android.com/develop/xr/devices) ![](https://developer.android.com/static/images/develop/xr/ai-glasses-icon.svg) Audio \&  
-Display Glasses [](https://developer.android.com/develop/xr/devices#audio-display) [Learn about XR device types →](https://developer.android.com/develop/xr/devices)
+Applicable XR devices This guidance helps you build experiences for these types of XR devices. [Learn about XR device types →](https://developer.android.com/develop/xr/devices) ![](https://developer.android.com/static/images/develop/xr/ai-glasses-icon.svg) Intelligent  
+Eyewear [](https://developer.android.com/develop/xr/devices#audio-display) [Learn about XR device types →](https://developer.android.com/develop/xr/devices)
 
 <br />
 
-Different types of audio glasses and display glasses have different
-capabilities. For example, while all audio glasses and display glasses feature
-audio experiences through voice, only display glasses have a display where your
-app can show [UIs built with Jetpack Compose Glimmer](https://developer.android.com/develop/xr/jetpack-xr-sdk/jetpack-compose-glimmer).
+Different types of intelligent eyewear have different capabilities. For example,
+all intelligent eyewear features audio experiences through speakers and voice,
+but only display glasses have a display where your app can show [UIs built with
+Jetpack Compose Glimmer](https://developer.android.com/develop/xr/jetpack-xr-sdk/jetpack-compose-glimmer).
 
 To create a seamless user experience across a range of devices, plan your
-[`Activity`](https://developer.android.com/reference/kotlin/android/app/Activity) for glasses to check for different device capabilities. This
-approach simplifies development by letting you build one activity that adapts
-its behavior, rather than multiple activities that target specific devices.
+[`Activity`](https://developer.android.com/reference/kotlin/android/app/Activity) first with audio experiences in mind, and then check for
+different device capabilities for things like a display. This approach
+simplifies development by letting you build one activity that adapts its
+behavior, rather than multiple activities that target specific devices.
 
 ## Understand the lifecycle of projected activities
 
-The activity that you build for audio glasses and display glasses doesn't run
-directly on the device, but is instead projected to the device from a host
-device (such as user's phone). Dedicated activities that you build for this
-purpose are *projected activities* . The lifecycle of projected activities is
-built off the [standard activity lifecycle](https://developer.android.com/guide/components/activities/activity-lifecycle), but it also includes several key
-differences that support the capabilities of different types of audio glasses
-and display glasses.
+The activity that you build for intelligent eyewear doesn't run directly on the
+device, but is instead projected to the device from a host device (such as
+user's phone). Dedicated activities that you build for this purpose are
+*projected activities* . The lifecycle of projected activities is built off the
+[standard activity lifecycle](https://developer.android.com/guide/components/activities/activity-lifecycle), but it also includes several key differences
+that support the capabilities of different types of intelligent eyewear.
 ![](https://developer.android.com/static/images/develop/xr/jetpack-xr-sdk/activity-lifecycle.png) **Figure 1**. The key events in the lifecycle of projected activities.
 
 Here is a breakdown of the key events, with callouts for interactions that are
-specific to activities that are projected to audio glasses and display glasses:
+specific to activities that are projected to the glasses:
 
 - [`onCreate()`](https://developer.android.com/reference/kotlin/android/app/Activity#onCreate(android.os.Bundle))
   - Called when the projected activity is created.
@@ -67,8 +67,8 @@ experiences, including the following:
 - Listening to audio, audible feedback, or other sound cues.
 - App actions that trigger a user-facing LED, such as a privacy indicator if your app accesses the camera or microphone.
 
-In these situations, the user is aware that their audio glasses or display
-glasses are active and responding, even if they aren't looking at a display:
+In these situations, the user is aware that their glasses are active and
+responding, even if they aren't looking at a display:
 
 - The [`onStart()`](https://developer.android.com/reference/kotlin/android/app/Activity#onStart()) state for projected activities means the activity is active.
 - The [`onResume()`](https://developer.android.com/reference/kotlin/android/app/Activity#onResume()) state means the activity is interactable and can receive touchpad input, or is receiving primary input dispatch.
@@ -80,12 +80,12 @@ eventually triggers [`onStop()`](https://developer.android.com/reference/kotlin/
 
 ## Understand projected activities and projected contexts
 
-Audio glasses and display glasses are treated as a connected device that extends
-the capabilities of a user's phone. A *projected context* is a device-aware
+Intelligent eyewear is treated as a connected device that extends the
+capabilities of a user's phone. A *projected context* is a device-aware
 [`Context`](https://developer.android.com/reference/kotlin/android/content/Context) that lets apps interact with the hardware on a connected glasses
-device---such as its sensors or camera---rather than the phone's
-hardware. As you develop experiences for audio glasses and display glasses, your
-app must use a projected context to access the glasses' hardware.
+device---such as its sensors or camera---rather than the phone's hardware. As you
+develop experiences for glasses, your app must use a projected context to access
+the glasses' hardware.
 
 A projected context can be automatically granted to your app depending on the
 calling activity's context:
@@ -100,8 +100,8 @@ calling activity's context:
   the glasses' hardware, it must explicitly obtain a projected context. To do
   this, use the [`createProjectedDeviceContext()`](https://developer.android.com/develop/xr/jetpack-xr-sdk/access-hardware-projected-context#phone-activity-service) method.
 
-For more information, see [Use a projected context to access hardware on audio
-glasses and display glasses](https://developer.android.com/develop/xr/jetpack-xr-sdk/access-hardware-projected-context).
+For more information, see [Use a projected context to access hardware on
+intelligent eyewear](https://developer.android.com/develop/xr/jetpack-xr-sdk/access-hardware-projected-context).
 
 ### Understand device-aware APIs
 

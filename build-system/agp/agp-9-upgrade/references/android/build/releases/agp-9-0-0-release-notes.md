@@ -115,7 +115,7 @@ that opt out of the `newDsl` flag will see deprecation warnings, including on
 the `android` block itself.
 
 > [!CAUTION]
-> **Caution:** The ability to opt-out will be removed in AGP 10.0 (mid-2026).
+> **Caution:** The ability to opt out will be removed in AGP 10.0. For timeline details, see the [Android Gradle plugin roadmap](https://developer.android.com/build/releases/gradle-plugin-roadmap).
 
 You can also start upgrading to the new APIs before upgrading to AGP 9.0. The
 new interfaces have been present for many AGP versions and so you can have a mix
