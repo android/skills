@@ -17,14 +17,19 @@ contained in:
 description:
 :   Declares a security permission used to
     limit access to specific components or features of this or other applications.
-    For more information about how permissions work, see the [Permissions](https://developer.android.com/guide/topics/manifest/manifest-intro#perms) section in the app manifest overview and [Security tips](https://developer.android.com/guide/topics/security/security).
+    For more information about how permissions work, see the
+    [Permissions](https://developer.android.com/guide/topics/manifest/manifest-intro#perms)
+    section in the app manifest overview and [Security tips](https://developer.android.com/privacy-and-security/security-tips).
 
 attributes:
 :
 
     `android:description`
 
-    :   A user-readable description of the permission that is longer and more informative than the label. It might display, for example, to explain the permission to the user when the user is asked to grant the permission to another application.<br />
+    :   A user-readable description of the permission that is longer and more
+        informative than the label. It might display, for example, to explain the
+        permission to the user when the user is asked
+        to grant the permission to another application.
 
 
         This attribute is set as a reference to a string resource.
@@ -36,7 +41,7 @@ attributes:
 
     `android:label`
 
-    :   A user-readable name for the permission.<br />
+    :   A user-readable name for the permission.
 
 
         As a convenience, the label can be directly set

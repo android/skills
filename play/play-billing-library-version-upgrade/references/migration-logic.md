@@ -56,6 +56,10 @@ checks.
 - **Purchase History (Pagination Intent)** :
   - **v6+ Change** : `queryPurchaseHistoryAsync` is optimized for pagination.
   - **Logic** : If the app has thousands of historical transactions, verify you are using the `PurchaseHistoryRecord` list correctly to avoid memory overhead.
+- **Item-Level Purchase Products (v9.2.1+)** :
+  - **Deprecated** : `Purchase.getProducts()`, `Purchase.getQuantity()`, and `Purchase.isAutoRenewing()`.
+  - **Replacement** : Call `Purchase.getProductsList()` and read per-item `Purchase.Product` getters (`getProductId()`, `getQuantity()`, and `isAutoRenewing()`).
+  - **Nullability** : `Purchase.Product.isAutoRenewing()` returns a nullable `Boolean` (`Boolean?` in Kotlin), unlike the primitive `boolean` from `Purchase.isAutoRenewing()`. It is `null` when auto-renewal does not apply, such as for one-time products. Handle `null` explicitly (for example, `Boolean.TRUE.equals(product.isAutoRenewing())` in Java or `product.isAutoRenewing == true` in Kotlin) instead of unboxing the value directly.
 
 ### 5. Security \& Pending Transactions (The "Always On" Rule)
 
@@ -79,3 +83,6 @@ versions:
 - **v8** : **Prepaid Plans** (Users can top-up time without auto-renewing).
 - **v8** : **Personalized Pricing** (Show legal disclosure if price varies by user).
 - **v9** : **In-App Price Reviews** (Users can accept upcoming subscription price increases directly inside the app without leaving for the Play Store; capped by Google at a maximum of once every 7 days).
+- **v9.2** : **In-App Subscription Management** (Launch subscription management flows such as cancel and restore from the app using `BillingClient.launchSubscriptionManagementActionFlow()`).
+- **v9.2** : **Cross-Sell** (Query products defined in another authorized app using `QueryProductDetailsParams.Builder.setProductPackageName()` and `BillingClient.FeatureType.CROSS_SELL`).
+- **v9.2** : **Subscription Plan Transitions** (Read target plan details, such as a student plan transitioning to a base plan, using `ProductDetails.SubscriptionOfferDetails.getTransitionPlanDetails()`).

@@ -13,7 +13,7 @@ description: Adapt existing Android video streaming apps, games, and web browser
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-01'
+  last-updated: '2026-12-12'
   keywords:
   - Android Auto
   - Android Automotive OS

@@ -11,7 +11,7 @@ description: Provides instructions for installing and using the `android` CLI. T
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-05'
+  last-updated: '2026-12-12'
   keywords:
   - android-cli
   - sdk
@@ -603,12 +603,13 @@ Update the Android CLI using the `android update` command.
               Commands:
                 heapdump     Capture Android JVM heap dump snapshots (requires API
                              31+ for --type=perfetto, or API 29+ with --type=hprof)
+                leakcanary   Detect memory leaks with LeakCanary (requires API 29+)
                 session      Manage profiling sessions of any type: list them, query
                              their status, or terminate them
                 systemtrace  System tracing tools. Captures CPU scheduling, thread
-                             slices, frame lifecycle, GPU counters, Vulkan timing,
-                             and Jetpack Compose composition into a Perfetto trace
-                             file
+                             slices, frame lifecycle, GPU counters, memory usage,
+                             Vulkan timing, and Jetpack Compose composition into a
+                             Perfetto trace file
 
     run
               Usage: android run [-h] [--activity=PARAM] [--apks=PARAM] [--build-system=PARAM]

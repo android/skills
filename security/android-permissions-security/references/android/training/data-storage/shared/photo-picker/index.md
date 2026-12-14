@@ -67,47 +67,6 @@ val mimeType = "image/gif"
 pickMedia.launch(PickVisualMediaRequest(PickVisualMedia.SingleMimeType(mimeType)))
 ```
 
-### Views
-
-```java
-// Registers a photo picker activity launcher in single-select mode.
-ActivityResultLauncher<PickVisualMediaRequest> pickMedia =
-        registerForActivityResult(new PickVisualMedia(), uri -> {
-    // Callback is invoked after the user selects a media item or closes the
-    // photo picker.
-    if (uri != null) {
-        Log.d("PhotoPicker", "Selected URI: " + uri);
-    } else {
-        Log.d("PhotoPicker", "No media selected");
-    }
-});
-
-// Include only one of the following calls to launch(), depending on the types
-// of media that you want to let the user choose from.
-
-// Launch the photo picker and let the user choose images and videos.
-pickMedia.launch(new PickVisualMediaRequest.Builder()
-        .setMediaType(PickVisualMedia.ImageAndVideo.INSTANCE)
-        .build());
-
-// Launch the photo picker and let the user choose only images.
-pickMedia.launch(new PickVisualMediaRequest.Builder()
-        .setMediaType(PickVisualMedia.ImageOnly.INSTANCE)
-        .build());
-
-// Launch the photo picker and let the user choose only videos.
-pickMedia.launch(new PickVisualMediaRequest.Builder()
-        .setMediaType(PickVisualMedia.VideoOnly.INSTANCE)
-        .build());
-
-// Launch the photo picker and let the user choose only images/videos of a
-// specific MIME type, such as GIFs.
-String mimeType = "image/gif";
-pickMedia.launch(new PickVisualMediaRequest.Builder()
-        .setMediaType(new PickVisualMedia.SingleMimeType(mimeType))
-        .build());
-```
-
 ### Compose
 
 ```kotlin
@@ -171,46 +130,21 @@ val pickMultipleMedia =
 pickMultipleMedia.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
 ```
 
-### Views
-
-```java
-// Registers a photo picker activity launcher in multi-select mode.
-// In this example, the app lets the user select up to 5 media files.
-ActivityResultLauncher<PickVisualMediaRequest> pickMultipleMedia =
-        registerForActivityResult(new PickMultipleVisualMedia(5), uris -> {
-    // Callback is invoked after the user selects media items or closes the
-    // photo picker.
-    if (!uris.isEmpty()) {
-        Log.d("PhotoPicker", "Number of items selected: " + uris.size());
-    } else {
-        Log.d("PhotoPicker", "No media selected");
-    }
-});
-
-// For this example, launch the photo picker and let the user choose images
-// and videos. If you want the user to select a specific type of media file,
-// use the overloaded versions of launch(), as shown in the section about how
-// to select a single media item.
-pickMultipleMedia.launch(new PickVisualMediaRequest.Builder()
-        .setMediaType(PickVisualMedia.ImageAndVideo.INSTANCE)
-        .build());
-```
-
 ### Compose
 
 ```kotlin
 // Registers a photo picker activity launcher in multi-select mode.
 // In this example, the app lets the user select up to 5 media files.
 val pickMultipleMedia =
-        rememberLauncherForActivityResult(PickMultipleVisualMedia(5)) { uris ->
-    // Callback is invoked after the user selects media items or closes the
-    // photo picker.
-    if (uris.isNotEmpty()) {
-        Log.d("PhotoPicker", "Number of items selected: ${uris.size}")
-    } else {
-        Log.d("PhotoPicker", "No media selected")
+    rememberLauncherForActivityResult(PickMultipleVisualMedia(5)) { uris ->
+        // Callback is invoked after the user selects media items or closes the
+        // photo picker.
+        if (uris.isNotEmpty()) {
+            Log.d("PhotoPicker", "Number of items selected: ${uris.size}")
+        } else {
+            Log.d("PhotoPicker", "No media selected")
+        }
     }
-}
 
 // For this example, launch the photo picker and let the user choose images
 // and videos. If you want the user to select a specific type of media file,
@@ -263,19 +197,13 @@ persisted for a longer period of time. To do so, call the
 [`takePersistableUriPermission()`](https://developer.android.com/reference/android/content/ContentResolver#takePersistableUriPermission(android.net.Uri,%20int))
 method:
 
-### Kotlin
 
 ```kotlin
 val flag = Intent.FLAG_GRANT_READ_URI_PERMISSION
 context.contentResolver.takePersistableUriPermission(uri, flag)
 ```
 
-### Java
-
-```java
-int flag = Intent.FLAG_GRANT_READ_URI_PERMISSION;
-context.contentResolver.takePersistableUriPermission(uri, flag);
-```
+<br />
 
 > [!NOTE]
 > **Note:** An app can only have up to 5,000 media grants at any one time. For every additional photo or video access granted after 5,000 have been selected, the system removes the first grant on the list to accommodate this request.
@@ -319,14 +247,8 @@ capabilities will be considered unsupported. This API is supported on **Android
 13 (API level 33) and higher** and is annotated with
 `@RequiresApi(Build.VERSION_CODES.TIRAMISU)`.
 
-```kotlin
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
-import androidx.annotation.RequiresApi
-import android.os.Build
-import android.util.Log
-import android.provider.MediaStore
 
+```kotlin
 // Registers a photo picker activity launcher.
 val pickMedia = registerForActivityResult(PickVisualMedia()) { uri ->
     // Callback invoked after media selected or picker activity closed.
@@ -340,17 +262,21 @@ val pickMedia = registerForActivityResult(PickVisualMedia()) { uri ->
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 fun launchPhotoPickerWithTranscodingSupport() {
     val mediaCapabilities = MediaCapabilities.Builder()
-        .addSupportedHdrType(MediaCapabilities.HdrType.TYPE_HLG10)
+        .addSupportedHdrType(MediaCapabilities.TYPE_HLG10)
         .build()
 
     // Launch the photo picker and let the user choose only videos with
     // transcoding enabled.
-    pickMedia.launch(PickVisualMediaRequest.Builder()
-        .setMediaType(PickVisualMedia.VideoOnly)
-        .setMediaCapabilitiesForTranscoding(mediaCapabilities)
-        .build())
+    pickMedia.launch(
+        PickVisualMediaRequest.Builder()
+            .setMediaType(PickVisualMedia.VideoOnly)
+            .setMediaCapabilitiesForTranscoding(mediaCapabilities)
+            .build()
+    )
 }
 ```
+
+<br />
 
 The transcoding by photo picker is based on both the app's media capabilities
 and the chosen video. A URI to the transcoded video is returned if transcoding

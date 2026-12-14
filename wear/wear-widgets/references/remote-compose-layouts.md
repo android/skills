@@ -57,8 +57,9 @@ fun AdaptiveCardContent(
 When a widget displays background artwork or photography:
 
 1. Decode the drawable in `provideWidgetData` with `BitmapFactory.decodeResource(context.resources, R.drawable.<bg_res>)`.
-2. Convert the `Bitmap` using `RemoteImageBitmap` (`bitmap.asImageBitmap`). Render it as the first child of a root `RemoteBox` using `RemoteImage` with `RemoteModifier.fillMaxSize`.
-3. **NEVER** apply `CircleShape`, `RoundedCornerShape`, or manual `cornerRadius` clipping to full-bleed backgrounds. The Wear OS host automatically masks the widget surface to match the watch's round or squircle border.
+2. Pass the background to `WearWidgetDocument`'s `background` composable parameter rather than inside the `content` lambda (which `WearWidgetContainer` insets with `horizontalPaddingDp` and `verticalPaddingDp`). Convert the `Bitmap` using `RemoteImageBitmap` (`bitmap.asImageBitmap`) and render it with `RemoteImage`, `RemoteModifier.fillMaxSize`, and `contentScale = RemoteContentScale.Crop` so it fills both `SMALL` and `LARGE` aspect ratios without letterboxing.
+3. **NEVER** apply `CircleShape`, `RoundedCornerShape`, or manual `cornerRadius` clipping to full-bleed backgrounds. `WearWidgetDocument` automatically clips the background surface to match the watch's round or squircle border.
+4. Downscale background bitmaps before encoding to `RemoteImageBitmap` to keep the encoded payload within 300 KB. Glance Wear logs a warning above 300 KB and throws `WearWidgetContentTooLargeException` above 400 KB.
 
 ```kotlin
 import android.graphics.Bitmap

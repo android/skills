@@ -63,7 +63,7 @@ composable](https://developer.android.com/reference/kotlin/androidx/media3/cast/
 
 Call `Cast.getSingletonInstance(this).initialize()` in your `Application`
 class's `onCreate()` method on the main process and main thread. Calling
-`initialize()` with no arguments uses [`CastParams.DEFAULT`](https://developer.android.com/reference/kotlin/androidx/media3/cast/CastParams#DEFAULT()), including the
+`initialize()` with no arguments uses [`CastParams.DEFAULT`](https://developer.android.com/reference/kotlin/androidx/media3/cast/CastParams#DEFAULT), including the
 default receiver application:
 
 

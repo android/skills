@@ -1,27 +1,44 @@
 # Nav UI with Scene Decorators Recipe
 
-This recipe demonstrates how to add UI elements such as top app bars and navigation bars or rails that you'd like to add at the scene, rather than nav entry level. To do this, it uses the scene decorator API.
+This recipe demonstrates how to add UI elements such as navigation bars or rails that you'd like to display at the scene level rather than the nav entry level. To do this, it uses the scene decorator API.
 
 ## How it works
 
-### The `NavigationScene` class
+### The `ResponsiveNavigationScene` class
 
-The `NavigationScene` class is the core of this recipe. It takes in a `Scene`, the current window size class, a `SharedTransitionScope`, and composables for a nav bar and nav rail. If the window width size class is medium or greater, it renders the nav rail on the start edge of the screen with the content on the end edge. Otherwise, it renders the nav bar on the bottom edge of the screen with the content on top.
+The `ResponsiveNavigationScene` class is the core of this recipe. It takes in a `Scene`, the current window size class, a `SharedTransitionScope`, composables for a nav bar and nav rail, and a `NavSlotSizeCache` for each slot. If the window width size class is medium or greater, it renders the nav rail on the start edge of the screen with the content on the end edge. Otherwise, it renders the nav bar on the bottom edge of the screen with the content above it.
 
 #### Rendering shared UI elements only once
 
-During transitions between scenes, both scenes are composed and rendered at the same time. For elements that are shared between scenes, such as a nav bar or rail, it may not be desirable for them to be composed in both scenes.
+During transitions and predictive back gestures between scenes, both scenes are composed and rendered at the same time. For elements that are shared between scenes, such as a nav bar or rail, it may not be desirable for them to be composed in both scenes.
 
-For example, the nav bar and rail composables in this recipe have some internal state that can't be hoisted (such as the state for the animations after an item is selected). As such, it's desirable to call the given composable only from one scene at any given time.
+For example, the nav bar and rail composables in this recipe have internal state that can't be hoisted (such as the selection animations after an item is tapped). As such, it's desirable to call each composable from only one scene at any given time.
 
-To accomplish the desired behavior, this recipe combines Compose's [movable content](https://developer.android.com/reference/kotlin/androidx/compose/runtime/package-summary#movableContentOf(kotlin.Function0)) and [shared element](https://developer.android.com/develop/ui/compose/animation/shared-elements) APIs:
+To accomplish this, the recipe combines Compose's [movable content](https://developer.android.com/reference/kotlin/androidx/compose/runtime/package-summary#movableContentOf(kotlin.Function0)) and [shared element](https://developer.android.com/develop/ui/compose/animation/shared-elements) APIs:
 
-- By using `movableContentOf`, it is able to retain the state of the composable as it is moved between the different branches of the composition corresponding to each scene.
-- By using the shared element APIs, it is able to keep the nav bar/rail in place while animating the content of the scenes that have been decorated. This is accomplished using the `sharedElement` modifier as well as a custom modifier, `cacheSize`, that maintains a placeholder of the correct size in the scene that doesn't call the movable content composable.
+- **Keeping state across scene changes:** By using `movableContentOf`, the recipe retains the nav bar or rail's state as it moves between scenes. Because `NavDisplay` uses deferred transitions for predictive back, `ResponsiveNavigationScene` determines which scene should invoke the movable content by checking the pending target state first:
 
-### The `NavigationSceneDecoratorStrategy` class
+  ```kotlin
+  val effectiveTargetState =
+      animatedContentScope.transition.pendingTargetState
+          ?: animatedContentScope.transition.targetState
+  val isMovableContentCaller = effectiveTargetState == EnterExitState.Visible
+  ```
 
-The `NavigationSceneDecoratorStrategy` class is responsible for wrapping the input scene in a `NavigationScene`. The `rememberNavigationSceneDecoratorStrategy` function simplifies the process of creating a `NavigationSceneDecoratorStrategy` by handling the creation of the `movableContentOf` composables. Generally, the `NavigationSceneDecoratorStrategy` should be one of, if not the final, items in the `sceneDecoratorStrategies` parameter so that it can contain all the other content of the app.
+  During a predictive back gesture, `pendingTargetState` makes the incoming scene the caller right away so it matches the slot that `SharedTransitionScope` renders in the overlay.
+- **Keeping the nav bar or rail in place:** By using `Modifier.sharedElement` with `DeferredTransitionBehavior.Static` and `zIndexInOverlay` set to 1f, the nav bar or rail stays pinned at the screen edge instead of scaling with the outgoing scene, while rendering above any shared scene entries in the overlay.
+
+- **Holding placeholder space:** When a scene isn't invoking the movable content, the custom `Modifier.cacheSize` measures its empty slot at the last size recorded in `NavSlotSizeCache` (which only updates from the active scene during the lookahead pass). This keeps the empty slot from collapsing during transitions or window size changes.
+
+> **Note:** This recipe assumes every scene is decorated with `ResponsiveNavigationScene`. If your app hides navigation UI on specific destinations, you'll also need to track whether the active target scene is decorated so the bar or rail doesn't disappear early while exiting or swiping back between decorated and undecorated scenes.
+
+#### Edge-to-edge window insets
+
+`ResponsiveNavigationScene` applies `Modifier.consumeWindowInsets` to the content wrapper for the system bar and display cutout insets on the edge covered by the nav rail or nav bar. This prevents destinations from adding duplicate padding on that edge while leaving IME insets available to screen content. For scrolling destinations like the list in `RouteA`, `Modifier.onConsumedWindowInsetsChanged` paired with `MutableWindowInsets` updates `LazyColumn` `contentPadding` during measurement so the padding stays stable while a predictive back gesture scales the scene.
+
+### The `ResponsiveNavigationSceneDecoratorStrategy` class
+
+The `ResponsiveNavigationSceneDecoratorStrategy` class is responsible for wrapping each input scene in a `ResponsiveNavigationScene`. The `rememberResponsiveNavigationSceneDecoratorStrategy` function simplifies creating the strategy by remembering the `movableContentOf` wrappers and `NavSlotSizeCache` instances so they persist across scene changes and window size updates. Generally, `ResponsiveNavigationSceneDecoratorStrategy` should be one of, if not the final, items in the `sceneDecoratorStrategies` parameter so that it contains all the other content of the app.
 [![](https://developer.android.com/static/images/picto-icons/code.svg) Explore View the full recipe on GitHub.](https://github.com/android/nav3-recipes/tree/main/app/src/main/java/com/example/nav3recipes/navscenedecorator)
 
 ```
@@ -118,10 +135,18 @@ package com.example.nav3recipes.navscenedecorator
 
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.SharedTransitionScope.DeferredTransitionBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -141,44 +166,78 @@ data class ResponsiveNavigationScene<T : Any>(
     private val windowSizeClass: WindowSizeClass,
     private val navBarContent: @Composable (() -> Unit),
     private val navRailContent: @Composable (() -> Unit),
+    private val navBarSizeCache: NavSlotSizeCache,
+    private val navRailSizeCache: NavSlotSizeCache,
 ) : Scene<T> by scene {
     override val key = scene::class to scene.key
 
     override val content = @Composable {
         val animatedContentScope = LocalNavAnimatedContentScope.current
-        val isMovableContentCaller =
-            animatedContentScope.transition.targetState == EnterExitState.Visible
+        val effectiveTargetState =
+            animatedContentScope.transition.pendingTargetState
+                ?: animatedContentScope.transition.targetState
+        val isMovableContentCaller = effectiveTargetState == EnterExitState.Visible
 
         with(sharedTransitionScope) {
+            val sharedContentConfig = remember(sharedTransitionScope) {
+                SharedContentConfig(deferredTransitionBehavior = DeferredTransitionBehavior.Static)
+            }
+            val chromeWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             if (windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)) {
                 Row(Modifier.fillMaxSize()) {
                     Box(
                         modifier = Modifier
-                            .cacheSize(!isMovableContentCaller)
+                            .cacheSize(
+                                useCachedSize = !isMovableContentCaller,
+                                sizeCache = navRailSizeCache,
+                            )
                             .sharedElement(
-                                rememberSharedContentState("nav-rail"),
-                                animatedContentScope
+                                sharedContentState = rememberSharedContentState(
+                                    key = "nav-rail",
+                                    config = sharedContentConfig,
+                                ),
+                                animatedVisibilityScope = animatedContentScope,
+                                zIndexInOverlay = 1f,
                             )
                     ) {
                         if (isMovableContentCaller) {
                             navRailContent()
                         }
                     }
-                    Box(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .consumeWindowInsets(
+                                chromeWindowInsets.only(WindowInsetsSides.Start)
+                            )
+                    ) {
                         scene.content()
                     }
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .consumeWindowInsets(
+                                chromeWindowInsets.only(WindowInsetsSides.Bottom)
+                            )
+                    ) {
                         scene.content()
                     }
                     Box(
                         modifier = Modifier
-                            .cacheSize(!isMovableContentCaller)
+                            .cacheSize(
+                                useCachedSize = !isMovableContentCaller,
+                                sizeCache = navBarSizeCache,
+                            )
                             .sharedElement(
-                                rememberSharedContentState("nav-bar"),
-                                animatedContentScope
+                                sharedContentState = rememberSharedContentState(
+                                    key = "nav-bar",
+                                    config = sharedContentConfig,
+                                ),
+                                animatedVisibilityScope = animatedContentScope,
+                                zIndexInOverlay = 1f,
                             )
                     ) {
                         if (isMovableContentCaller) {
@@ -203,13 +262,17 @@ fun <T : Any> rememberResponsiveNavigationSceneDecoratorStrategy(
 
     val movableNavBar = remember { movableContentOf { currentNavBar() } }
     val movableNavRail = remember { movableContentOf { currentNavRail() } }
+    val navBarSizeCache = remember { NavSlotSizeCache() }
+    val navRailSizeCache = remember { NavSlotSizeCache() }
 
     return remember(windowSizeClass, sharedTransitionScope) {
         ResponsiveNavigationSceneDecoratorStrategy(
-            windowSizeClass,
-            sharedTransitionScope,
-            movableNavBar,
-            movableNavRail
+            windowSizeClass = windowSizeClass,
+            sharedTransitionScope = sharedTransitionScope,
+            navBarContent = movableNavBar,
+            navRailContent = movableNavRail,
+            navBarSizeCache = navBarSizeCache,
+            navRailSizeCache = navRailSizeCache,
         )
     }
 }
@@ -219,18 +282,21 @@ class ResponsiveNavigationSceneDecoratorStrategy<T : Any>(
     private val sharedTransitionScope: SharedTransitionScope,
     private val navBarContent: @Composable () -> Unit,
     private val navRailContent: @Composable () -> Unit,
+    private val navBarSizeCache: NavSlotSizeCache,
+    private val navRailSizeCache: NavSlotSizeCache,
 ) : SceneDecoratorStrategy<T> {
 
     override fun SceneDecoratorStrategyScope<T>.decorateScene(scene: Scene<T>): Scene<T> {
         return ResponsiveNavigationScene(
-            scene,
-            sharedTransitionScope,
-            windowSizeClass,
-            navBarContent,
-            navRailContent
+            scene = scene,
+            sharedTransitionScope = sharedTransitionScope,
+            windowSizeClass = windowSizeClass,
+            navBarContent = navBarContent,
+            navRailContent = navRailContent,
+            navBarSizeCache = navBarSizeCache,
+            navRailSizeCache = navRailSizeCache,
         )
     }
-
 }
 ```
 
@@ -257,14 +323,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.MutableWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -286,7 +353,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -327,6 +393,7 @@ data object RouteC1 : NavKey
 
 const val ITEM_COUNT = 20
 
+@OptIn(ExperimentalLayoutApi::class)
 fun EntryProviderScope<NavKey>.featureASection(
     onSubRouteClick: (Int) -> Unit,
 ) {
@@ -334,12 +401,15 @@ fun EntryProviderScope<NavKey>.featureASection(
         metadata = ListDetailScene.listPane()
     ) {
         Surface(modifier = Modifier.fillMaxHeight()) {
-            var contentPadding by remember { mutableStateOf(PaddingValues()) }
+            val safeDrawing = WindowInsets.safeDrawing
+            val remainingInsets = remember { MutableWindowInsets() }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .onWindowInsetsOverlapChanged(WindowInsets.safeDrawing) { contentPadding = it },
-                contentPadding = contentPadding
+                    .onConsumedWindowInsetsChanged { consumed ->
+                        remainingInsets.insets = safeDrawing.exclude(consumed)
+                    },
+                contentPadding = remainingInsets.asPaddingValues()
             ) {
                 items(List(ITEM_COUNT) { it + 1 }) { id ->
                     ListItem(
@@ -456,7 +526,7 @@ fun NavBar(navBarItems: List<NavBarItem>, navigator: Navigator) {
 
 @Composable
 fun NavBar(navBarItems: List<NavBarItem>, topLevelRoute: NavKey, onNavItemClick: (NavKey) -> Unit) {
-    NavigationBar(Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
+    NavigationBar {
         navBarItems.forEach { item ->
             NavigationBarItem(
                 selected = item.navKey == topLevelRoute,
@@ -527,46 +597,57 @@ fun NavRail(
 
 package com.example.nav3recipes.navscenedecorator
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 
 /**
- * A modifier that caches the measured size of the component and optionally reuses it. For example,
- * this can be used to maintain the size of an element that contains moveable content.
- *
- * @param useCachedSize If true, the modifier will use the previously measured and cached size
- * (if available) instead of the current size. If false, it measures normally and caches the new size.
+ * Holds the last lookahead-measured dimensions of a shared navigation slot so scenes that are not
+ * currently invoking the movable content can retain a matching placeholder size.
  */
-fun Modifier.cacheSize(useCachedSize: Boolean): Modifier =
-    this.then(CacheSizeElement(useCachedSize))
+class NavSlotSizeCache {
+    var widthPx: Int by mutableIntStateOf(0)
+        internal set
+    var heightPx: Int by mutableIntStateOf(0)
+        internal set
+}
+
+/**
+ * A modifier that caches the lookahead-measured size of the component in [sizeCache] and optionally
+ * reuses it as a fixed placeholder size. For example, this maintains the size of a shared element
+ * slot when its `movableContentOf` content is temporarily moved to another scene.
+ *
+ * @param useCachedSize If true, the modifier measures using the cached size from [sizeCache] (if
+ *   non-zero) instead of the incoming constraints. If false, it measures normally and updates
+ *   [sizeCache] during the lookahead pass.
+ * @param sizeCache Strategy-scoped cache storing the last lookahead dimensions of the slot.
+ */
+fun Modifier.cacheSize(
+    useCachedSize: Boolean,
+    sizeCache: NavSlotSizeCache,
+): Modifier = this.then(CacheSizeElement(useCachedSize, sizeCache))
 
 private data class CacheSizeElement(
-    val useCachedSize: Boolean
+    val useCachedSize: Boolean,
+    val sizeCache: NavSlotSizeCache,
 ) : ModifierNodeElement<CacheSizeNode>() {
 
-    override fun create() = CacheSizeNode(useCachedSize)
+    override fun create() = CacheSizeNode(useCachedSize, sizeCache)
 
     override fun update(node: CacheSizeNode) {
         node.useCachedSize = useCachedSize
+        node.sizeCache = sizeCache
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -576,7 +657,8 @@ private data class CacheSizeElement(
 }
 
 private class CacheSizeNode(
-    useCachedSize: Boolean
+    useCachedSize: Boolean,
+    sizeCache: NavSlotSizeCache,
 ) : Modifier.Node(), LayoutModifierNode {
 
     var useCachedSize: Boolean = useCachedSize
@@ -587,130 +669,42 @@ private class CacheSizeNode(
             }
         }
 
-    private var isSizeCached = false
-    private var cachedSize: IntSize = IntSize.Zero
+    var sizeCache: NavSlotSizeCache = sizeCache
+        set(value) {
+            if (field !== value) {
+                field = value
+                invalidateMeasurement()
+            }
+        }
 
     override fun MeasureScope.measure(
         measurable: Measurable,
         constraints: Constraints
     ): MeasureResult {
-        val placeable = measurable.measure(constraints)
-        val currentSize = IntSize(placeable.width, placeable.height)
-
-        val size = if (useCachedSize && isSizeCached) {
-            cachedSize
-        } else {
-            currentSize
-        }
-
-        cachedSize = size
-        isSizeCached = true
-
-        return layout(size.width, size.height) {
-            placeable.placeRelative(0, 0)
-        }
-    }
-}
-
-/**
- * A modifier that calculates how much the component overlaps with the given [WindowInsets]
- * and reports the overlap as [PaddingValues].
- *
- * This can be used to dynamically adjust the layout of content that is partially obscured
- * by system bars or other window insets, such as by using it as the `contentPadding` parameter
- * for a [androidx.compose.foundation.lazy.LazyColumn] or [androidx.compose.foundation.lazy.LazyRow]
- *
- * @param insets The [WindowInsets] to calculate the overlap against.
- * @param onOverlapChanged A callback invoked whenever the overlap changes, providing the overlap as [PaddingValues].
- */
-@Composable
-fun Modifier.onWindowInsetsOverlapChanged(
-    insets: WindowInsets,
-    onOverlapChanged: (PaddingValues) -> Unit
-): Modifier {
-    val density = LocalDensity.current
-    val windowInfo = LocalWindowInfo.current
-    val layoutDirection = LocalLayoutDirection.current
-
-    return this.then(
-        WindowInsetsOverlapElement(
-            insets = insets,
-            density = density,
-            windowHeight = windowInfo.containerSize.height.toFloat(),
-            windowWidth = windowInfo.containerSize.width.toFloat(),
-            layoutDirection = layoutDirection,
-            onOverlapChanged = onOverlapChanged
-        )
-    )
-}
-
-private data class WindowInsetsOverlapElement(
-    val insets: WindowInsets,
-    val density: Density,
-    val windowHeight: Float,
-    val windowWidth: Float,
-    val layoutDirection: LayoutDirection,
-    val onOverlapChanged: (PaddingValues) -> Unit
-) : ModifierNodeElement<WindowInsetsOverlapNode>() {
-    override fun create() = WindowInsetsOverlapNode(
-        insets, density, windowHeight, windowWidth, layoutDirection, onOverlapChanged
-    )
-
-    override fun update(node: WindowInsetsOverlapNode) {
-        node.insets = insets
-        node.density = density
-        node.windowHeight = windowHeight
-        node.windowWidth = windowWidth
-        node.layoutDirection = layoutDirection
-        node.onOverlapChanged = onOverlapChanged
-
-        // Recalculate padding when modifier properties (like insets) change,
-        // even if the component hasn't moved or changed size (no layout pass).
-        node.calculatePadding()
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "onWindowInsetsOverlapChanged"
-        properties["insets"] = insets
-    }
-}
-
-private class WindowInsetsOverlapNode(
-    var insets: WindowInsets,
-    var density: Density,
-    var windowHeight: Float,
-    var windowWidth: Float,
-    var layoutDirection: LayoutDirection,
-    var onOverlapChanged: (PaddingValues) -> Unit
-) : Modifier.Node(), GlobalPositionAwareModifierNode {
-
-    // Cache the layout coordinates so padding can be recalculated
-    // when insets change without triggering a new global positioning pass.
-    private var lastCoordinates: LayoutCoordinates? = null
-
-    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        lastCoordinates = coordinates
-        calculatePadding()
-    }
-
-    fun calculatePadding() {
-        val coordinates = lastCoordinates ?: return
-        val screenRect = coordinates.boundsInWindow()
-
-        val topOverlap = (insets.getTop(density) - screenRect.top).coerceAtLeast(0f)
-        val bottomOverlap = (screenRect.bottom - (windowHeight - insets.getBottom(density))).coerceAtLeast(0f)
-        val leftOverlap = (insets.getLeft(density, layoutDirection) - screenRect.left).coerceAtLeast(0f)
-        val rightOverlap = (screenRect.right - (windowWidth - insets.getRight(density, layoutDirection))).coerceAtLeast(0f)
-
-        with(density) {
-            onOverlapChanged(
-                PaddingValues.Absolute(
-                    left = leftOverlap.toDp(),
-                    top = topOverlap.toDp(),
-                    right = rightOverlap.toDp(),
-                    bottom = bottomOverlap.toDp()
+        val placeable = if (useCachedSize) {
+            val cachedWidth = sizeCache.widthPx
+            val cachedHeight = sizeCache.heightPx
+            if (cachedWidth > 0 || cachedHeight > 0) {
+                measurable.measure(
+                    Constraints.fixed(
+                        width = constraints.constrainWidth(cachedWidth),
+                        height = constraints.constrainHeight(cachedHeight),
+                    )
                 )
-            )
+            } else {
+                measurable.measure(constraints)
+            }
+        } else {
+            measurable.measure(constraints).also { measured ->
+                if (isLookingAhead) {
+                    sizeCache.widthPx = measured.width
+                    sizeCache.heightPx = measured.height
+                }
+            }
+        }
+
+        return layout(placeable.width, placeable.height) {
+            placeable.placeRelative(0, 0)
         }
     }
 }

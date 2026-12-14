@@ -18,6 +18,7 @@
 package androidx.wear.compose.material3.samples
 
 import androidx.annotation.Sampled
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,8 +30,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.paint
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +42,7 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
@@ -58,22 +60,35 @@ fun SurfaceTransformationOnCustomComponent() {
     fun MyCardComponent(
         title: String,
         body: String,
-        transformation: SurfaceTransformation,
         modifier: Modifier = Modifier,
+        transformation: SurfaceTransformation? = null,
     ) {
-        Column(
-            modifier =
-                modifier
+        val shape = RoundedCornerShape(16.dp)
+        val containerColor = MaterialTheme.colorScheme.surfaceContainer
+        val surfaceModifier =
+            if (transformation != null) {
+                val transformedPainter =
+                    remember(transformation, containerColor, shape) {
+                        transformation.createContainerPainter(ColorPainter(containerColor), shape)
+                    }
+                // Apply the container transformation in a graphics layer first, then the caller's
+                // modifier, then sizing, then the background, then the content transformation in a
+                // graphics layer with shape and clipping.
+                Modifier.graphicsLayer { with(transformation) { applyContainerTransformation() } }
+                    .then(modifier)
                     .fillMaxWidth()
-                    .graphicsLayer { with(transformation) { applyContainerTransformation() } }
-                    .paint(
-                        transformation.createContainerPainter(
-                            ColorPainter(color = Color.Gray),
-                            shape = RoundedCornerShape(16.dp),
-                        )
-                    )
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
+                    .drawBehind { with(transformedPainter) { draw(size) } }
+                    .graphicsLayer {
+                        this.shape = shape
+                        with(transformation) { applyContentTransformation() }
+                        clip = true
+                    }
+            } else {
+                // Fallback for standalone use outside a TransformingLazyColumn.
+                modifier.fillMaxWidth().clip(shape).background(containerColor)
+            }
+
+        Column(modifier = surfaceModifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(title)
             Text(body)
         }
@@ -82,16 +97,16 @@ fun SurfaceTransformationOnCustomComponent() {
     val transformationSpec = rememberTransformationSpec()
 
     TransformingLazyColumn(contentPadding = PaddingValues(horizontal = 10.dp)) {
-        items(count = 100) {
+        items(count = 100) { index ->
             MyCardComponent(
-                "Message #$it",
-                "This is a body",
-                transformation = SurfaceTransformation(transformationSpec),
+                title = "Message #$index",
+                body = "This is a body",
                 modifier =
                     Modifier.transformedHeight(this, transformationSpec)
                         .minimumVerticalContentPadding(
                             CardDefaults.minimumVerticalListContentPadding
                         ),
+                transformation = SurfaceTransformation(transformationSpec),
             )
         }
     }

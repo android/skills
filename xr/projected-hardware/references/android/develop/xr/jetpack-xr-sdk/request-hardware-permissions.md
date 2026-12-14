@@ -1,13 +1,13 @@
 <br />
 
 
-Applicable XR devices This guidance helps you build experiences for these types of XR devices. [Learn about XR device types →](https://developer.android.com/develop/xr/devices) ![](https://developer.android.com/static/images/develop/xr/ai-glasses-icon.svg) Audio \&  
-Display Glasses [](https://developer.android.com/develop/xr/devices#audio-display) [Learn about XR device types →](https://developer.android.com/develop/xr/devices)
+Applicable XR devices This guidance helps you build experiences for these types of XR devices. [Learn about XR device types →](https://developer.android.com/develop/xr/devices) ![](https://developer.android.com/static/images/develop/xr/ai-glasses-icon.svg) Intelligent  
+Eyewear [](https://developer.android.com/develop/xr/devices#audio-display) [Learn about XR device types →](https://developer.android.com/develop/xr/devices)
 
 <br />
 
-Just like on a phone, accessing sensitive hardware like the camera on audio
-glasses and display glasses requires explicit user consent. These are considered
+Just like on a phone, accessing sensitive hardware like the camera on
+intelligent eyewear requires explicit user consent. These are considered
 **glasses-specific permissions**, and your app must request them at runtime,
 even if it already has the corresponding permissions on the phone.
 
@@ -41,7 +41,7 @@ permissions.
 ## Permission scenarios
 
 There are different scenarios you might encounter when requesting [dangerous
-runtime permissions](https://developer.android.com/guide/topics/permissions/overview#runtime) on audio and display glasses:
+runtime permissions](https://developer.android.com/guide/topics/permissions/overview#runtime) on intelligent eyewear:
 
 - Request runtime permissions from a projected activity
 - Request runtime permissions from a phone activity
@@ -50,13 +50,13 @@ See the following sections in this guide for details about each scenario.
 
 ### Request runtime permissions from a projected activity
 
-To request runtime permissions for audio or display glasses from a projected
-activity, use the [`ProjectedActivityCompat.requestPermissions`](https://developer.android.com/reference/kotlin/androidx/xr/projected/ProjectedActivityCompat#requestPermissions(android.app.Activity,kotlin.Array,kotlin.Int)) method.
+To request runtime permissions for the glasses from a projected activity, use
+the [`ProjectedActivityCompat.requestPermissions`](https://developer.android.com/reference/kotlin/androidx/xr/projected/ProjectedActivityCompat#requestPermissions(android.app.Activity,kotlin.Array,kotlin.Int)) method.
 
 Calling this method triggers a coordinated user flow across both the glasses and
 the host phone.
 
-1. **On the glasses**: The system opens a projected companion activity on the glasses, instructing the user to check their phone to respond to the permission request.
+1. **On the glasses**: The system opens a projected companion activity on the glasses and instructs the user to check their phone to respond to the permission request using a spoken announcement. On display glasses, a message also appears on the display.
 2. **On the phone**: An Android system permission dialog appears on the phone screen. The dialog explicitly indicates that the user is granting the permission for the glasses rather than the phone itself. The user can then grant or deny the request.
 
 The following example shows how to request glasses permissions from a projected
@@ -86,7 +86,7 @@ private fun requestCameraPermission() {
 
 #### Key points about the code
 
-- Use `ProjectedActivityCompat.requestPermissions` instead of the standard [`ActivityCompat`](https://developer.android.com/reference/kotlin/androidx/core/app/ActivityCompat) method. This method explicitly targets the runtime permissions for audio and display glasses rather than the host phone.
+- Use `ProjectedActivityCompat.requestPermissions` instead of the standard [`ActivityCompat`](https://developer.android.com/reference/kotlin/androidx/core/app/ActivityCompat) method. This method explicitly targets the runtime permissions for the glasses rather than the host phone.
 
 #### Handle the permission results
 
@@ -94,9 +94,10 @@ Once the user responds to the permission dialog on the phone, their decision is
 delivered to your app by invoking the [`onRequestPermissionsResult`](https://developer.android.com/reference/kotlin/androidx/core/app/ActivityCompat.OnRequestPermissionsResultCallback#onRequestPermissionsResult(int,java.lang.String%5B%5D,int%5B%5D))
 callback.
 
-The system closes the projected companion activity automatically. On audio
-glasses, this occurs after the audio alert finishes playing. On display glasses,
-it happens after the user responds to all the permission dialogs.
+The system closes the projected companion activity automatically. On devices
+without a display, this occurs after the audio alert finishes playing. On
+display glasses, it happens after the user responds to all the permission
+dialogs on their phone.
 
 To handle the response, override `onRequestPermissionsResult()` within the
 `Activity` instance that initiated the permission request.
@@ -132,15 +133,15 @@ override fun onRequestPermissionsResult(
 
 ##### Key points about the code
 
-- Use the `deviceId` overload with the [`onRequestPermissionsResult`](https://developer.android.com/reference/kotlin/androidx/core/app/ActivityCompat.OnRequestPermissionsResultCallback#onRequestPermissionsResult(int,java.lang.String%5B%5D,int%5B%5D)) callback to ensure the permission status is correctly mapped to the specific context, such as the audio or display glasses rather than the host phone.
+- Use the `deviceId` overload with the [`onRequestPermissionsResult`](https://developer.android.com/reference/kotlin/androidx/core/app/ActivityCompat.OnRequestPermissionsResultCallback#onRequestPermissionsResult(int,java.lang.String%5B%5D,int%5B%5D)) callback to ensure the permission status is correctly mapped to the specific context, such as the glasses rather than the host phone.
 - Your app should handle both granted and denied results gracefully.
 
 ### Request runtime permissions in a phone activity
 
-If your app is running in a phone activity but requires permissions for audio or
-display glasses---for example, to let a user switch a video stream to the glasses'
-camera for a first-person point of view---request the permissions using the
-device-specific [`Activity#requestPermissions(permissions, requestCode,
+If your app is running in a phone activity but requires permissions for
+intelligent eyewear---for example, to let a user switch a video stream to the
+glasses' camera for a first-person point of view---request the permissions using
+the device-specific [`Activity#requestPermissions(permissions, requestCode,
 deviceId)`](https://developer.android.com/reference/kotlin/android/app/Activity#requestpermissions_1) method:
 
 
@@ -158,7 +159,7 @@ requestPermissions(
 
 #### Key points about the code
 
-- To target audio and display glasses, obtain the appropriate device ID from a projected context that you've created using [`createProjectedDeviceContext`](https://developer.android.com/reference/kotlin/androidx/xr/projected/ProjectedContext#createProjectedDeviceContext(android.content.Context)). Pass this ID with your call to the `requestPermissions` method.
+- To target the glasses, obtain the appropriate device ID from a projected context that you've created using [`createProjectedDeviceContext`](https://developer.android.com/reference/kotlin/androidx/xr/projected/ProjectedContext#createProjectedDeviceContext(android.content.Context)). Pass this ID with your call to the `requestPermissions` method.
 
 #### Handle the permission results
 
@@ -200,5 +201,5 @@ override fun onRequestPermissionsResult(
 
 ##### Key points about the code
 
-- Use the `deviceId` overload with the `onRequestPermissionsResult` callback to ensure the permission status is correctly mapped to the specific context, such as the audio or display glasses rather than the host phone.
+- Use the `deviceId` overload with the `onRequestPermissionsResult` callback to ensure the permission status is correctly mapped to the specific context, such as the glasses rather than the host phone.
 - Your app should handle both granted and denied results gracefully.

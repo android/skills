@@ -47,6 +47,7 @@ Use this checklist to verify that every technical requirement between your
 - \[ \] **API Removals** : Ensure all usages of `SkuDetails`, `SkuDetailsParams`, and `SkuDetailsResponseListener` are removed and replaced with their `ProductDetails` equivalents.
 - \[ \] **Blocked Store Error Handling** : If targeting restricted device modes (e.g., kids modes), ensure `androidx.core` is at v1.9+ and update error logic to catch `BILLING_UNAVAILABLE` instead of `ERROR`.
 - \[ \] **External Payment Program Null-Safety** : If using developer-provided billing, update `DeveloperProvidedBillingDetails.getLinkUri()` logic to explicitly check for both `null` and empty string (`""`) values before parsing.
+- \[ \] **\[v9.2.1+\] Item-Level Purchase Products** : Replace deprecated `Purchase.getProducts()`, `Purchase.getQuantity()`, and `Purchase.isAutoRenewing()` with `Purchase.getProductsList()` and `Purchase.Product` getters (`getProductId()`, `getQuantity()`, and `isAutoRenewing()`). `Purchase.Product.isAutoRenewing()` returns a nullable `Boolean` (`null` for one-time products), so check for `null` instead of unboxing it directly.
 
 ## Future Versions (PBL 10.0.0+)
 

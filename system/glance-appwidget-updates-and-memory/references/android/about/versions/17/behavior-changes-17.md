@@ -349,7 +349,6 @@ contents from being captured by the system, you must transition to using the
 To disable Content Capture, set the `FLAG_SECURE` flag on your window as shown
 in the following example:
 
-### Kotlin
 
 ```kotlin
 window.setFlags(
@@ -358,14 +357,7 @@ window.setFlags(
 )
 ```
 
-### Java
-
-```java
-getWindow().setFlags(
-    WindowManager.LayoutParams.FLAG_SECURE,
-    WindowManager.LayoutParams.FLAG_SECURE
-);
-```
+<br />
 
 For more details, see the
 [`WindowManager.LayoutParams.FLAG_SECURE`](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SECURE) reference

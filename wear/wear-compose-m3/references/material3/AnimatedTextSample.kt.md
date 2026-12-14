@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 fun AnimatedTextSample() {
     val scope = rememberCoroutineScope()
     val animatable = remember { Animatable(0f) }
-    val animate = {
+    fun animate() {
         scope.launch {
             // Animate from 0 to 1 and then back to 0.
             animatable.animateTo(1f)

@@ -9,7 +9,7 @@ description: Guidance for Wear OS Compose Material3 (Wear Compose Material 3 / W
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-04'
+  last-updated: '2026-12-13'
   keywords:
   - Wear OS
   - Compose
