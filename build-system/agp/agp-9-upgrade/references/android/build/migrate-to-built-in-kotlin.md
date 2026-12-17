@@ -150,7 +150,7 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "KOTLIN_VE
 ```
 
 > [!NOTE]
-> **Note:** When you remove the `kotlin-android` plugin without declaring another Kotlin Gradle plugin, AGP uses its default Kotlin Gradle plugin (KGP) version (2.2.10 in AGP 9.0 through 9.5, and 2.4.20 starting in AGP 9.6). To select a specific KGP version, see [Choose a Kotlin Gradle plugin version](https://developer.android.com/build/migrate-to-built-in-kotlin#kgp-version).
+> **Note:** When you remove the `kotlin-android` plugin without declaring another Kotlin Gradle plugin, AGP uses its default Kotlin Gradle plugin (KGP) version (2.2.10 in AGP 9.0 through 9.5, and 2.5.0 starting in AGP 9.6). To select a specific KGP version, see [Choose a Kotlin Gradle plugin version](https://developer.android.com/build/migrate-to-built-in-kotlin#kgp-version).
 
 ### 2. Migrate the `kotlin-kapt` plugin if necessary
 
@@ -357,7 +357,7 @@ androidComponents.onVariants { variant ->
 Built-in Kotlin requires Kotlin Gradle plugin (KGP) 2.2.10 or higher and brings
 in KGP automatically at runtime:
 
-- **AGP 9.6 and higher** : AGP separates its default KGP version (**2.4.20** ) from its minimum supported KGP version (**2.2.10** ) using Gradle `prefer("2.4.20")` and `reject("(,2.2.10)")` constraints. If your build doesn't declare a KGP version, Gradle resolves KGP 2.4.20. To use another supported KGP version (2.2.10 or higher, including versions lower than 2.4.20 such as 2.2.10 or 2.3.10), declare that version directly with built-in Kotlin enabled. KGP versions lower than 2.2.10 fail dependency resolution, even if you set `android.builtInKotlin=false`. For more information, see [Separate default and minimum Kotlin Gradle plugin
+- **AGP 9.6 and higher** : AGP separates its default KGP version (**2.5.0** ) from its minimum supported KGP version (**2.2.10** ) using Gradle `prefer("2.5.0")` and `reject("(,2.2.10)")` constraints. If your build doesn't declare a KGP version, Gradle resolves KGP 2.5.0. To use another supported KGP version (2.2.10 or higher, including versions lower than 2.5.0 such as 2.2.10 or 2.3.10), declare that version directly with built-in Kotlin enabled. KGP versions lower than 2.2.10 fail dependency resolution, even if you set `android.builtInKotlin=false`. For more information, see [Separate default and minimum Kotlin Gradle plugin
   versions](https://developer.android.com/build/releases/agp-9-6-0-release-notes#kgp-default-and-minimum-versions).
 - **AGP 9.0 through 9.5** : AGP has a runtime dependency on KGP **2.2.10** , which acts as both the default and minimum version for built-in Kotlin. For more information, see [Runtime dependency on Kotlin Gradle plugin](https://developer.android.com/build/releases/agp-9-0-0-release-notes#runtime-dependency-on-kotlin-gradle-plugin).
 
@@ -398,7 +398,7 @@ buildscript {
 ```
 
 Replace `KGP_VERSION` with the KGP version that you want to use, which must be
-2.2.10 or higher. If you pin a KGP version lower than 2.4.20 on AGP 9.6, review
+2.2.10 or higher. If you pin a KGP version lower than 2.5.0 on AGP 9.6, review
 the Gradle compatibility notes for `buildSrc` or included builds and
 `--warning-mode=fail` in [Considerations when pinning lower KGP versions](https://developer.android.com/build/releases/agp-9-6-0-release-notes#lower-kgp-considerations).
 
@@ -427,7 +427,7 @@ Kotlin as you won't be able to disable built-in Kotlin in AGP 10.0.
 Starting with AGP 9.6, opting out of built-in Kotlin no longer lets you use a
 KGP version lower than 2.2.10 (AGP 9.6 and higher reject KGP versions lower than
 2.2.10 even when `android.builtInKotlin=false` is set). You also don't need to
-opt out of built-in Kotlin to use a KGP version lower than AGP's 2.4.20 default;
+opt out of built-in Kotlin to use a KGP version lower than AGP's 2.5.0 default;
 any version 2.2.10 or higher works with built-in Kotlin enabled (see [Choose a
 Kotlin Gradle plugin version](https://developer.android.com/build/migrate-to-built-in-kotlin#kgp-version)).
 

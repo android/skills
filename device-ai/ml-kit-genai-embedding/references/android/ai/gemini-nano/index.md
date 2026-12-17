@@ -62,6 +62,19 @@ Use an [Android skill](https://developer.android.com/tools/agents/android-skills
 
 <br />
 
+
+## Android skills
+
+[View on GitHub](https://github.com/android/skills/tree/main/device-ai/ml-kit-genai-embedding)
+
+### ML Kit GenAI Embeddings API
+
+Use the ML Kit GenAI Embeddings API [Android skill](https://developer.android.com/tools/agents/android-skills) to implement on-device text and multimodal embeddings and semantic search in your app. To install the skill from the [Android CLI](https://developer.android.com/tools/agents/android-cli), run:
+
+    android skills add ml-kit-genai-embedding
+
+<br />
+
 ## Architecture through AICore
 
 As a system-level module, you access AICore through a series of APIs in order to

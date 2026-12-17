@@ -40,6 +40,8 @@ data_sources {
       ftrace_events: "kmem/rss_stat"
       ftrace_events: "lowmemorykiller/lowmemory_kill"
       ftrace_events: "oom/oom_score_adj_update"
+      ftrace_events: "task/task_newtask"
+      ftrace_events: "task/task_rename"
     }
   }
 }

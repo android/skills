@@ -13,7 +13,7 @@ description: Implements on-device text and multimodal vector embeddings and AppS
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-05'
+  last-updated: '2026-12-15'
   keywords:
   - Android
   - ML Kit

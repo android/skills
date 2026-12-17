@@ -1,6 +1,5 @@
 # CPU callstack sampling via traced_perf: periodic stack samples to find hot
-# functions. Prefer the cpu_profile helper script for a standalone profile;
-# use this config when combining with other data sources.
+# functions.
 # Replace com.example.myapp with the app's package name, or drop the scope
 # block to sample all processes.
 buffers {
@@ -30,6 +29,19 @@ data_sources {
     name: "linux.process_stats"
     process_stats_config {
       scan_all_processes_on_start: true
+    }
+  }
+}
+
+# Thread names for sampled threads (sched_switch carries each thread's name),
+# and names of processes that start during the recording (task events).
+data_sources {
+  config {
+    name: "linux.ftrace"
+    ftrace_config {
+      ftrace_events: "sched/sched_switch"
+      ftrace_events: "task/task_newtask"
+      ftrace_events: "task/task_rename"
     }
   }
 }

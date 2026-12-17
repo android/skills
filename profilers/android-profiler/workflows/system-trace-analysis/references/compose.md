@@ -4,7 +4,7 @@ causality checks; it doesn't replace them. A Running main thread is where this
 starts, not where it ends: split the time by phase, then by composable.
 
 - Compose emits phase slices with no extra library: `Recomposer:recompose` and `Compose:recompose` (composition), `AndroidOwner:measureAndLayout`, `AndroidOwner:onMeasure`, `AndroidOwner:onLayout`, `AndroidOwner:draw`, `Compose:onRemembered` and `Compose:onForgotten` (effects), and `compose:lazy:prefetch:*`.
-- Per-composable slices (`com.example.Feed (Feed.kt:42)`, `GLOB '*(*.kt:*)'`) need `androidx.compose.runtime:runtime-tracing` and composition tracing on. Without them, report the phase, list the composable as a data gap, and suggest recording again with that library.
+- Per-composable slices (`com.example.Feed (Feed.kt:42)`, `GLOB '*(*.kt:*)'`) need `androidx.compose.runtime:runtime-tracing` and composition tracing on. Without them, report the phase, list the composable as a data gap, and suggest recording again with `compose.composition` through `recording`.
 
 Replace `<utid>` (main thread), `<start_ts>` and `<end_ts>`. Compare the
 `Recomposer:recompose` count with the window's `android_frames` count. Don't add
