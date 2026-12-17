@@ -26,8 +26,8 @@ To use Android Studio's Backup and Restore feature to test Restore Credentials,
 verify the following prerequisites:
 
 - [Android Studio Otter \| 2025.2.1](https://developer.android.com/studio/releases#test-backup-restore) or higher.
-- A [virtual device](https://developer.android.com/studio/run/managing-avds) or physical device running Android 9 (API level 28) or higher with a **Google Play** system image (not a bare AOSP or Google APIs-only image) and Google Play services version `242200000` or higher (verify with `adb shell dumpsys package com.google.android.gms | grep
-  versionCode`).
+- A [virtual device](https://developer.android.com/studio/run/managing-avds) or physical device running Android 9 (API level 28) or higher with a **Google Play** system image (not a bare AOSP or Google APIs-only image) and Google Play services version `242200000` (v24.22) or higher (`264310000` / v26.43 or higher if your app uses the WebAuthn `largeBlob` extension; verify with `adb shell dumpsys package
+  com.google.android.gms | grep -E "versionCode|versionName"`).
 - A Google Account signed in on the test device or emulator, with a PIN, pattern, or password screen lock configured under **Settings \> Security** so cloud end-to-end encryption (E2EE) is active and `E2eeUnavailableException` isn't thrown.
 - An app built with `debuggable true` or running in [`debug`](https://developer.android.com/studio/debug) mode. Debugging is enabled by default for emulators.
 
@@ -47,7 +47,7 @@ To test the backup flow in Android Studio, complete the following steps:
 4. For **Backup type** , select **Device to Device** or **Cloud**.
 
    > [!NOTE]
-   > **Note:** Google Play services transfers the `RestoreCredential` key pair regardless of `android:allowBackup`. However, Android Studio's **Cloud** backup test action and background restoration in `BackupAgent.onRestoreFinished()` require `android:allowBackup="true"` in `AndroidManifest.xml`. If `android:allowBackup` is `false`, test using the **Device to Device** backup type in Android Studio and verify foreground restoration on your launcher `Activity`'s first launch.
+   > **Note:** Google Play services transfers the `RestoreCredential` key pair regardless of `android:allowBackup`. However, we recommend setting `android:allowBackup="true"` in `AndroidManifest.xml`, which is required for both background restoration in `BackupAgent.onRestoreFinished()` and Android Studio's **Cloud** backup test action. If your app keeps `android:allowBackup="false"`, test using the **Device to Device** backup type in Android Studio and verify foreground restoration on your launcher `Activity`'s first launch.
 
 5. Click **OK**.
 
@@ -83,7 +83,10 @@ To test the restore flow in Android Studio, complete the following steps:
 
 4. Inspect Logcat to confirm `BackupAgent.onRestoreFinished()` retrieved the
    `RestoreCredential` in the background, or open the app to verify that the
-   user is signed in automatically.
+   user is signed in automatically:
+
+   - **App data and backup exclusions (when `android:allowBackup="true"`)** : If you enabled `android:allowBackup="true"`, confirm that your expected user preferences and local app state restored cleanly, that raw authentication tokens weren't backed up in default storage, and that your local sync marker (such as `has_synced_restore_credential` in [`Context.getNoBackupFilesDir()`](https://developer.android.com/reference/android/content/Context#getNoBackupFilesDir())) wasn't copied to the restored install.
+   - **`largeBlob` payload (optional)** : If your app uses the WebAuthn `largeBlob` extension on Google Play services `264310000` (v26.43) or higher, confirm that `clientExtensionResults.largeBlob.blob` returned your expected account metadata.
 
 ## Test with `adb` or automated JUnit 5 test suites
 

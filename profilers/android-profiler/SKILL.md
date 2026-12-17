@@ -13,7 +13,7 @@ description: 'Records and analyzes Android performance data and diagnoses bottle
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-04'
+  last-updated: '2026-12-16'
   keywords:
   - android performance
   - debugging
@@ -39,8 +39,8 @@ written against.
 Each workflow is `$SKILL_ROOT/workflows/<name>/<name>.md`. Pick the matching
 workflow and follow its procedure.
 
-- `perfetto-trace-recording`
-  - Use when: capturing a new system trace, Java heap dump, native heap profile, CPU callstack sample or custom trace config from a device with the Perfetto helper scripts, for example to investigate jank, slow startup or a memory leak.
+- `recording`
+  - Use when: capturing a new system trace, Java heap dump, native heap profile, CPU callstack sample or custom trace config from a device or emulator, for example to investigate jank, slow startup, recompositions or a memory leak.
   - Needs: a device with USB debugging enabled; the package name for app profiles.
 - `system-trace-analysis`
   - Use when: finding the root cause of jank, frame drops, slow app startup, latency stalls, thread or CPU bottlenecks, or memory problems in a Perfetto trace, even when the user only describes a symptom; pulling specific data (slices, threads, counters, memory) from a trace; or writing, debugging or running a PerfettoSQL query with `trace_processor`, including SQL errors, `SPAN_JOIN` and re-runnable scripts, even when a trace file is not provided.

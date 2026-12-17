@@ -69,5 +69,5 @@ Follow the case that applies:
 Cite the evidence (threads, states, durations, timestamps, and the queries
 used). Separate what the trace shows from inferences, and name any data gaps.
 For a diagnosis, also give the causal chain, each finding's share of the
-symptom, and fixes or follow-up workflows. For example, suggest
-`perfetto-trace-recording` when the trace lacks the data.
+symptom, and fixes or follow-up workflows. For example, suggest `recording` when
+the trace lacks the data.

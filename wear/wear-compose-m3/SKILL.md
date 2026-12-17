@@ -1,11 +1,14 @@
 ---
 name: wear-compose-m3
 description: Guidance for Wear OS Compose Material3 (Wear Compose Material 3 / Wear
-  Compose Material3) Android watch and wearable apps. Covers creating, updating, and
-  migrating projects (from XML Views, Material 2.5, and Horologist) using androidx.wear.compose.material3,
-  androidx.wear.compose.foundation, and androidx.wear.compose.navigation3, including
-  AppScaffold, ScreenScaffold, TransformingLazyColumn, one-handed gestures, ambient
-  mode, and previews. Don't use for mobile, tablet, or TV Compose apps.
+  Compose Material3) Android watch and wearable apps. Use this skill when creating,
+  updating, or migrating projects (from XML Views, Material 2.5, and Horologist),
+  and whenever implementing or modifying Wear OS UI with androidx.wear.compose.material3,
+  androidx.wear.compose.foundation, or androidx.wear.compose.navigation3, including
+  AppScaffold, ScreenScaffold, TransformingLazyColumn, EdgeButton, Button, ButtonGroup
+  (press-driven width animations and shape morphing with animateWidth), cards, pickers,
+  dialogs, one-handed gestures, ambient mode, and previews. Don't use for mobile,
+  tablet, or TV Compose apps.
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
@@ -20,9 +23,12 @@ metadata:
   - Horologist
   - TransformingLazyColumn
   - ScalingLazyColumn
+  - SurfaceTransformation
   - AppScaffold
   - ScreenScaffold
   - EdgeButton
+  - ButtonGroup
+  - animateWidth
   - SwipeDismissableSceneStrategy
   - Material 2.5
   - ambient mode

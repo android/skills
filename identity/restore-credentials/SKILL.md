@@ -9,7 +9,7 @@ description: Provides knowledge and workflows to implement Android's Restore Cre
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-08'
+  last-updated: '2026-12-16'
   keywords:
   - Credential Manager
   - Restore Credentials
