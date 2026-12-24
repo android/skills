@@ -34,23 +34,23 @@ dependencies to the `build.gradle` file of your app module.
 ### Kotlin
 
 ```kotlin
-implementation("androidx.media3:media3-exoplayer:1.11.1")
+implementation("androidx.media3:media3-exoplayer:1.11.2")
 // Include either the Views or Jetpack Compose UI module
-implementation("androidx.media3:media3-ui:1.11.1")
-implementation("androidx.media3:media3-ui-compose-material3:1.11.1")
-implementation("androidx.media3:media3-session:1.11.1")
-implementation("androidx.media3:media3-cast:1.11.1")
+implementation("androidx.media3:media3-ui:1.11.2")
+implementation("androidx.media3:media3-ui-compose-material3:1.11.2")
+implementation("androidx.media3:media3-session:1.11.2")
+implementation("androidx.media3:media3-cast:1.11.2")
 ```
 
 ### Groovy
 
 ```groovy
-implementation "androidx.media3:media3-exoplayer:1.11.1"
+implementation "androidx.media3:media3-exoplayer:1.11.2"
 // Include either the Views or Jetpack Compose UI module
-implementation "androidx.media3:media3-ui:1.11.1"
-implementation "androidx.media3:media3-ui-compose-material3:1.11.1"
-implementation "androidx.media3:media3-session:1.11.1"
-implementation "androidx.media3:media3-cast:1.11.1"
+implementation "androidx.media3:media3-ui:1.11.2"
+implementation "androidx.media3:media3-ui-compose-material3:1.11.2"
+implementation "androidx.media3:media3-session:1.11.2"
+implementation "androidx.media3:media3-cast:1.11.2"
 ```
 
 ## Configure your CastPlayer

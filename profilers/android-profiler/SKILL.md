@@ -2,18 +2,18 @@
 name: android-profiler
 description: 'Records and analyzes Android performance data and diagnoses bottlenecks
   across user apps, system apps, and system services, even when profiling or traces
-  aren''t mentioned. Use when: recording system traces, CPU call stacks, or Java/native
-  heap profiles; analyzing Perfetto traces for UI jank, frame drops, ANRs, or app
-  startup latency; investigating CPU bottlenecks, IPC/Binder storms, or thread scheduling
-  stalls; querying battery, power rail, and wake lock data in traces; debugging memory
-  pressure, Low Memory Kills (LMK), OOMs, leaks, and allocation churn; comparing two
-  traces; executing ad hoc PerfettoSQL queries on Android traces. Don''t use for:
-  non-Android systems, backend server or RPC profiling, aggregate production telemetry,
-  or non-Perfetto SQL.'
+  aren''t mentioned. Use when: recording system traces, CPU call stacks, Java/native
+  heap profiles, or memory leaks with LeakCanary; analyzing Perfetto traces for UI
+  jank, frame drops, ANRs, or app startup latency; investigating CPU or GPU bottlenecks,
+  IPC/Binder storms, or thread scheduling stalls; querying battery, power rail, and
+  wake lock data in traces; debugging memory pressure, Low Memory Kills (LMK), OOMs,
+  leaks, and allocation churn; comparing two traces; executing ad hoc PerfettoSQL
+  queries on Android traces. Don''t use for: non-Android systems, backend server or
+  RPC profiling, aggregate production telemetry, or non-Perfetto SQL.'
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-16'
+  last-updated: '2026-12-18'
   keywords:
   - android performance
   - debugging
@@ -21,6 +21,7 @@ metadata:
   - recording
   - trace analysis
   - memory leaks
+  - LeakCanary
   - bottleneck
   - jank
   - SQL
@@ -40,10 +41,10 @@ Each workflow is `$SKILL_ROOT/workflows/<name>/<name>.md`. Pick the matching
 workflow and follow its procedure.
 
 - `recording`
-  - Use when: capturing a new system trace, Java heap dump, native heap profile, CPU callstack sample or custom trace config from a device or emulator, for example to investigate jank, slow startup, recompositions or a memory leak.
+  - Use when: capturing a new system trace, Java heap dump, native heap profile, CPU callstack sample or custom trace config from a device or emulator, for example to investigate jank, slow rendering, slow startup, recompositions or a memory leak.
   - Needs: a device with USB debugging enabled; the package name for app profiles.
 - `system-trace-analysis`
-  - Use when: finding the root cause of jank, frame drops, slow app startup, latency stalls, thread or CPU bottlenecks, or memory problems in a Perfetto trace, even when the user only describes a symptom; pulling specific data (slices, threads, counters, memory) from a trace; or writing, debugging or running a PerfettoSQL query with `trace_processor`, including SQL errors, `SPAN_JOIN` and re-runnable scripts, even when a trace file is not provided.
+  - Use when: finding the root cause of jank, frame drops, low game frame rate, GPU-bound rendering, slow app startup, latency stalls, thread or CPU bottlenecks, or memory problems in a Perfetto trace, even when the user only describes a symptom; pulling specific data (slices, threads, counters, memory) from a trace; or writing, debugging or running a PerfettoSQL query with `trace_processor`, including SQL errors, `SPAN_JOIN` and re-runnable scripts, even when a trace file is not provided.
   - Needs: a trace file, URL or Perfetto UI link to query a trace or diagnose a symptom; nothing to write or debug a query.
 
 How to choose:

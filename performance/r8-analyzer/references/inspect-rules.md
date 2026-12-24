@@ -1,7 +1,8 @@
 This document outlines common "bad" or redundant keep rules for standard Android
 development and popular libraries. Current Android toolchains and libraries
-include their own consumer keep rules embedded in their AAR or JAR files, making
-many manual configurations unnecessary or even harmful to code optimization.
+include their own consumer keep rules embedded in their AAR or JAR files. This
+makes many manual configurations unnecessary or even harmful to code
+optimization.
 
 ## Case: Global keep rules
 
@@ -13,21 +14,21 @@ many manual configurations unnecessary or even harmful to code optimization.
     -keep class !com.example.** { *; }
 
 **The fix** : Global disable flags (`-dontshrink`, `-dontobfuscate`,
-`-dontoptimize`) and negated keep rules using the `!` inversion operator (for
-example, `-keep class !com.example.ui.** { *; }`, which matches every class in
-the app and libraries *except* the specified package) disable R8 optimizations
-across the entire codebase. They must be removed from the codebase (or replaced
-with narrow keep rules for specific classes).
+`-dontoptimize`) disable R8 optimizations across the entire codebase. Negated
+keep rules that use the `!` inversion operator do the same. For example,
+`-keep class !com.example.ui.** { *; }` matches every class in the app and
+libraries *except* the specified package. These flags and rules must be removed
+from the codebase (or replaced with narrow keep rules for specific classes).
 
 ## Case: Android components
 
 Keep rules for Android components like Activity, Fragment, ViewModel, Views,
 Services, or Broadcast receivers are usually redundant. AAPT2 only generates
-keep rules for components declared in the `AndroidManifest.xml` and classes
-referenced from XML resources (layouts, menus, navigation graphs). ViewModels,
-and Fragments or Views created only in code, aren't covered by AAPT2, but they
-usually don't need manual rules either: the AndroidX libraries ship the rules
-they need for reflection.
+keep rules for components in `AndroidManifest.xml` and classes referenced from
+XML resources (layouts, menus, navigation graphs). ViewModels, and Fragments or
+Views created only in code, aren't covered by AAPT2. They usually don't need
+manual rules either, because the AndroidX libraries ship the rules they need for
+reflection.
 
 **Common mistakes**:
 
@@ -43,8 +44,8 @@ reflects on them.
 ## Case: Official Android and Kotlin libraries
 
 Keep rules targeting official library packages like AndroidX, Kotlin, and
-Kotlinx are redundant as they are bundled within the libraries themselves.
-Manual rules are often broader than what is strictly needed.
+Kotlinx are redundant. The libraries already bundle the rules they need. Manual
+rules are often broader than what is strictly needed.
 
 **Common mistakes**:
 
@@ -61,18 +62,18 @@ within these dependencies.
 
 The most common mistake is keeping entire packages of data models (POJOs or
 DTOs). Package-wide model rules are usually unnecessary on Gson 2.11 and higher
-when the serialized fields use `@SerializedName`, because Gson's bundled keep
-rules (from 2.11) keep those fields. On Gson versions lower than 2.11, upgrade
-first, then remove them. If a class has no no-args constructor, keep a narrow
-rule for it.
+when the serialized fields use `@SerializedName`. Gson's bundled keep rules
+(from 2.11) keep those fields. On Gson versions lower than 2.11, upgrade first,
+then remove them. If a class has no no-args constructor, keep a narrow rule for
+it.
 
     -keep class com.example.app.models.** { *; }
     -keep class com.example.app.package.models.* { *; }
 
 ### Redundant interface and adapter rules
 
-These rules added for `TypeAdapter` are unnecessary, are already covered by the
-library, and prevent R8 from effectively shrinking and optimizing custom
+These rules added for `TypeAdapter` are unnecessary and already covered by the
+library. They prevent R8 from effectively shrinking and optimizing custom
 adapters. R8 determines if the adapter implementations are used. Keeping them
 globally prevents the removal of unused adapter implementations.
 
@@ -108,14 +109,13 @@ code within the library.
 
 1. Use `@SerializedName` on fields in your data classes that are used for serialization and deserialization.
 2. Gson (**2.11.0 and higher** ) bundles its own rules ([View Gson's embedded
-   ProGuard rules](https://github.com/google/gson/blob/main/gson/src/main/resources/META-INF/proguard/gson.pro)). The bundled keep rules retain the `@SerializedName` annotated fields. If you are on a version lower than 2.11, upgrade to Gson 2.11 first, because it has the necessary keep rules, and then delete the keep rules that target the classes used for Gson serialization and deserialization. If a class has no no-args constructor, keep a narrow rule for it.
+   ProGuard rules](https://github.com/google/gson/blob/main/gson/src/main/resources/META-INF/proguard/gson.pro)). The bundled keep rules retain the `@SerializedName` annotated fields. On a version lower than 2.11, upgrade to Gson 2.11 first, because it has the necessary keep rules. Then delete the keep rules that target the classes used for Gson serialization and deserialization. If a class has no no-args constructor, keep a narrow rule for it.
 
 ## Case: Retrofit
 
-Retrofit has shipped with its own consumer keep rules from 2.10.0 and higher
-(2.9.0 already covers the `@GET`/`@POST` interface rule), so any keep rules for
-the library or classes depending on Retrofit are detrimental to the
-optimization process.
+Retrofit ships its own consumer keep rules from 2.10.0 and higher (2.9.0 already
+covers the `@GET`/`@POST` interface rule). So any keep rules for the library or
+classes depending on Retrofit are detrimental to the optimization process.
 
 ### Blanket library preservation
 
@@ -129,8 +129,8 @@ entire library.
 ### Manual annotation keeps
 
 Retrofit's consumer rules automatically keep the interfaces annotated with
-`@GET`, `@POST`, `@DELETE`, `@PUT`, `@HEAD`, `@OPTIONS`, and `@PATCH`, making
-these manual rules obsolete.
+`@GET`, `@POST`, `@DELETE`, `@PUT`, `@HEAD`, `@OPTIONS`, and `@PATCH`. This
+makes these manual rules obsolete.
 
     -keepclasseswithmembers class * { @retrofit2.http.* <methods>; }
 
@@ -145,7 +145,7 @@ overly preserved by developers out of caution.
 
 **The fix** : Verify you are using Retrofit 2.10.0 and higher. Retrofit from
 2.9.0 bundles rules that detect its own HTTP annotations (`@GET`, `@POST`)
-([View Retrofit's embedded ProGuard rules](https://github.com/square/retrofit/blob/master/retrofit/src/main/resources/META-INF/proguard/retrofit2.pro)), and from 2.10.0 it also keeps
+([View Retrofit's embedded ProGuard rules](https://github.com/square/retrofit/blob/master/retrofit/src/main/resources/META-INF/proguard/retrofit2.pro)). From 2.10.0, it also keeps
 `retrofit2.Response` and `kotlin.coroutines.Continuation`. It automatically
 keeps the method signatures it needs to work.
 
@@ -158,7 +158,7 @@ rules).
 ### Blanket coroutine library rules
 
 Keeping everything under `kotlinx.coroutines` is extremely detrimental to app
-size, as coroutines contain a vast amount of internal APIs that aren't used.
+size. Coroutines contain a vast amount of internal APIs that aren't used.
 
     -keepclassmembers class kotlinx.coroutines.** { *; }
 
@@ -173,8 +173,8 @@ optimizations (such as removing unused continuations or inlining).
 ### Dispatcher and exception handler rules
 
 Sometimes developers notice crashes related to missing classes on older Android
-versions and add these rules, but if you are using an up-to-date version of
-Kotlin Coroutines, these are handled automatically or are not an issue.
+versions and add these rules. But if you're using an up-to-date version of
+Kotlin Coroutines, these are handled automatically or aren't an issue.
 `kotlinx-coroutines-core` keeps `MainDispatcherFactory` and
 `CoroutineExceptionHandler`, and `kotlinx-coroutines-android` keeps
 `AndroidExceptionPreHandler` and `AndroidDispatcherFactory`.
@@ -198,7 +198,7 @@ keep rules:
 
 **The fix**:
 
-1. The default ProGuard file `proguard-android-optimize.txt` already includes the necessary keep rules for all `Parcelable` `CREATOR` fields and `enum` methods (`values` and `valueOf`).
+1. The default ProGuard file `proguard-android-optimize.txt` already includes the necessary keep rules. They cover all `Parcelable` `CREATOR` fields and `enum` methods (`values` and `valueOf`).
 2. **Delete all manual Parcelable and enum rules**: Delete these manual keep rules without proposing any replacement rules.
 3. *(Optional for Parcelable)* : Use the `kotlin-parcelize` plugin and `@Parcelize` annotation to avoid manual `writeToParcel` boilerplate.
 4. **Ideal rule** : **None.** Delete all manual `Parcelable` and `enum` keeps.
@@ -219,6 +219,5 @@ layers.
 
 ## Summary
 
-If you have updated your libraries to the versions mentioned, your
-`proguard-rules.pro` must not contain any keep rules for the libraries
-mentioned here.
+If you've updated your libraries to the versions mentioned, `proguard-rules.pro`
+must not contain any keep rules for these libraries.

@@ -14,7 +14,7 @@ description: Configures and implements LiteRT (.tflite) on-device inference on A
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-27'
+  last-updated: '2026-12-18'
   keywords:
   - LiteRT
   - CompiledModel
@@ -34,8 +34,8 @@ skill.
 
 ## Prerequisites
 
-- A Kotlin Android project (`minSdk` must be `24` or higher, as declared by the LiteRT 2.3.0 AARs).
-- The runtime that Step 1 picks: the Google Play services runtime (`com.google.android.gms:play-services-litert`, the default; see [LiteRT in Google Play services](references/play-services.md)), or the bundled runtime (`implementation("com.google.ai.edge.litert:litert:2.3.0")` and `implementation("com.google.ai.edge.litert:litert-gpu:2.3.0")` from Google Maven). For the bundled runtime, from 2.3.0 the GPU accelerator is the second artifact: with `litert` alone the app builds, and `CompiledModel.create` with `CompiledModel.Options(Accelerator.GPU)` throws `LiteRtException` because the APK has no GPU accelerator library. With `CompiledModel.Options(Accelerator.GPU, Accelerator.CPU)` it doesn't throw: the model runs on the CPU while the app reports the GPU, and only Logcat shows it (`GPU accelerator could not be loaded and registered`). No manifest entry is needed: `litert-api`, which `litert` depends on, declares the OpenCL driver libraries (`uses-native-library`) in its own manifest.
+- A Kotlin Android project (`minSdk` must be `24` or higher, as declared by the LiteRT 2.4.1 AARs).
+- The runtime that Step 1 picks: the Google Play services runtime (`com.google.android.gms:play-services-litert`, the default; see [LiteRT in Google Play services](references/play-services.md)), or the bundled runtime (`implementation("com.google.ai.edge.litert:litert:2.4.1")` and `implementation("com.google.ai.edge.litert:litert-gpu:2.4.1")` from Google Maven). For the bundled runtime, from 2.3.0 the GPU accelerator is the second artifact: with `litert` alone the app builds, and `CompiledModel.create` with `CompiledModel.Options(Accelerator.GPU)` throws `LiteRtException` because the APK has no GPU accelerator library. With `CompiledModel.Options(Accelerator.GPU, Accelerator.CPU)` it doesn't throw: the model runs on the CPU while the app reports the GPU, and only Logcat shows it (`GPU accelerator could not be loaded and registered`). No manifest entry is needed: `litert-api`, which `litert` depends on, declares the OpenCL driver libraries (`uses-native-library`) in its own manifest.
 - A verified `.tflite` model and its input contract (input dimensions, mean, standard deviation, channel order, and tensor layout). For models with a verified recipe, inspect the [LiteRT model recipes](https://github.com/google-ai-edge/litert-samples/blob/main/models/README.md).
 
 ## Critical mandates
@@ -67,8 +67,8 @@ android {
 }
 
 dependencies {
-    implementation("com.google.ai.edge.litert:litert:2.3.0")
-    implementation("com.google.ai.edge.litert:litert-gpu:2.3.0")
+    implementation("com.google.ai.edge.litert:litert:2.4.1")
+    implementation("com.google.ai.edge.litert:litert-gpu:2.4.1")
 }
 ```
 
@@ -85,13 +85,13 @@ Step 2. Obtain the pack's directory from the AI Delivery library
 `AiPackManagerFactory.getInstance(context).getPackLocation(name)?.assetsPath()`,
 which returns `null` until the pack has finished downloading.
 
-With 2.3.0, nothing is added to `gradle.properties`: `litert` 2.3.0 declares
+With 2.4.1, nothing is added to `gradle.properties`: `litert` 2.4.1 declares
 the namespace `com.google.ai.edge.litert.impl` and its dependency `litert-api`
-2.3.0 declares `com.google.ai.edge.litert`, so AGP 9.x builds the project. With
+2.4.1 declares `com.google.ai.edge.litert`, so AGP 9.x builds the project. With
 2.2.0 or 2.1.6, both libraries declare `com.google.ai.edge.litert`, and AGP
 9.x stops at `processDebugMainManifest` (AGP 8.x reports it as a warning and
 builds); for those two versions, add `android.uniquePackageNames=false` to
-`gradle.properties`, and remove it when moving to 2.3.0 because it also hides
+`gradle.properties`, and remove it when moving to 2.4.1 because it also hides
 the same clash between any other two libraries. Excluding `litert-api` instead
 doesn't work: `CompiledModel` and `Accelerator` are in `litert-api`, and the
 build then fails at `compileDebugKotlin`.
@@ -411,7 +411,7 @@ instead:
 1. **Find the runtime**: Read the build files and the resolved dependencies, and note the delegate, the thread count, and the Support library classes that the app uses.
 2. **Capture a golden output first** : While the legacy runtime is still in the project, record the app's output for one fixed input on the CPU. This step needs a device or an emulator. Run the capture test with `am instrument`, not `connectedDebugAndroidTest`, which uninstalls the app and deletes the file.
 3. **Swap the dependencies** : Delete every legacy artifact line (never leave it commented out) and add the dependencies of the runtime that Step 1 picks: by default those of [LiteRT in Google Play services](references/play-services.md), with the same fallback to the bundled runtime when Gradle can't find `play-services-litert`. On the Play services runtime, replace the Support library classes as [LiteRT in Google Play
-   services](references/play-services.md) describes. On the bundled runtime, an app keeps them with `com.google.ai.edge.litert:litert-support:2.3.0`, with the package `org.tensorflow.lite.support` renamed to `com.google.ai.edge.litert.support` ([LiteRT Support migration guide](https://github.com/google-ai-edge/LiteRT/blob/main/litert/support_lib/MIGRATION_GUIDE.md)).
+   services](references/play-services.md) describes. On the bundled runtime, an app keeps them with `com.google.ai.edge.litert:litert-support:2.4.1`, with the package `org.tensorflow.lite.support` renamed to `com.google.ai.edge.litert.support` ([LiteRT Support migration guide](https://github.com/google-ai-edge/LiteRT/blob/main/litert/support_lib/MIGRATION_GUIDE.md)).
 4. **Replace the delegates** : `GpuDelegate` becomes `CompiledModel.Options(Accelerator.GPU, Accelerator.CPU)`, so the CPU runs the operators that the GPU doesn't support. An NNAPI choice in the app maps to the same GPU option, not to `Accelerator.CPU` alone or to an NPU accelerator. `setNumThreads(n)` becomes new CPU options with `cpuOptions = CompiledModel.CpuOptions(numThreads = n)`.
 5. **Rewrite the inference code** : Replace `Interpreter` and
    `FileUtil.loadMappedFile` with the `Classifier` helper of Step 2, created and
@@ -452,12 +452,12 @@ Migration mandates that apply to every migrated app:
 - **Never** allocate new `TensorBuffer` instances on every inference call; failing to close per-frame `TensorBuffer` objects leaks C++ heap memory.
 - **Never** benchmark `model.run` without including output buffer readback (`outputs[0].readFloat`).
 - **Never** mix `org.tensorflow:tensorflow-lite*` artifacts (such as `org.tensorflow:tensorflow-lite-support`) with `com.google.ai.edge.litert:*` artifacts; both ship the `org.tensorflow.lite.*` classes and cause duplicate class build failures.
-- **Never** use `Accelerator.GPU` on the bundled runtime 2.3.0 without adding the `com.google.ai.edge.litert:litert-gpu:2.3.0` dependency alongside `com.google.ai.edge.litert:litert:2.3.0`; with the CPU as a second accelerator, the model silently runs on the CPU. The Google Play services runtime needs no GPU artifact.
+- **Never** use `Accelerator.GPU` on the bundled runtime 2.4.1 without adding the `com.google.ai.edge.litert:litert-gpu:2.4.1` dependency alongside `com.google.ai.edge.litert:litert:2.4.1`; with the CPU as a second accelerator, the model silently runs on the CPU. The Google Play services runtime needs no GPU artifact.
 - **Never** set `xnnPackFlags = 0x20` on its own to get the transient indirection buffer; the value replaces the runtime's default `0x3`, so pass `0x23`.
 
 ## Checklist
 
-- \[ \] Is `minSdk` set to `24` or higher, and does `app/build.gradle.kts` add one runtime only: `com.google.android.gms:play-services-litert:17.0.0` with `kotlinx-coroutines-play-services` (Google Play services), or both `com.google.ai.edge.litert:litert:2.3.0` and `com.google.ai.edge.litert:litert-gpu:2.3.0` (bundled)?
+- \[ \] Is `minSdk` set to `24` or higher, and does `app/build.gradle.kts` add one runtime only: `com.google.android.gms:play-services-litert:17.0.0` with `kotlinx-coroutines-play-services` (Google Play services), or both `com.google.ai.edge.litert:litert:2.4.1` and `com.google.ai.edge.litert:litert-gpu:2.4.1` (bundled)?
 - \[ \] On the Google Play services runtime, does every `CompiledModel.create` call get its `Environment` from `PlayServicesEnvironment`, with `setEnableGpu(true)`?
 - \[ \] Are all legacy `org.tensorflow:tensorflow-lite*` dependencies and `org.tensorflow.lite.*` imports removed?
 - \[ \] Do `CompiledModel.create`, `model.run`, and `close` all execute on the same single-thread background dispatcher?

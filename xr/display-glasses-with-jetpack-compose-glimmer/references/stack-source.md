@@ -88,17 +88,9 @@ public fun VerticalStack(
         remember(state) {
             // Re-run the DSL to parse items only when the content lambda instance changes.
             derivedStateOf(referentialEqualityPolicy()) {
-                    StackItemHolder(state, latestContent.value).also {
-                        // Set the item count on the StackState immediately when the derived state
-                        // re-evaluates (i.e., when content changes), even before recomposition.
-                        state.itemCount = it.itemCount
-                    }
+                    StackItemHolder(state, latestContent.value)
                 }
-                .also {
-                    // This second assignment is necessary to force the derivedStateOf lambda above
-                    // (which is executed lazily) to execute synchronously inside this block.
-                    state.itemCount = it.value.itemCount
-                }
+                .also { state.itemHolderState = it }
         }
 
     val getKey: (Int) -> Any? =

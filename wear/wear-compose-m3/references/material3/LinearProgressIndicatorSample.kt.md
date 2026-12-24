@@ -29,10 +29,12 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.material3.LinearProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
-fun LinearProgressIndicatorSample(progress: () -> Float, enabled: Boolean = true) {
+fun LinearProgressIndicatorSample(progress: () -> Float = { 0.5f }, enabled: Boolean = true) {
     Box(
         modifier = Modifier.background(MaterialTheme.colorScheme.background).fillMaxSize(),
         contentAlignment = Alignment.Center,

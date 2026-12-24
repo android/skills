@@ -32,7 +32,9 @@ import androidx.wear.compose.material3.TimeTextDefaults
 import androidx.wear.compose.material3.curvedText
 import androidx.wear.compose.material3.timeTextCurvedText
 import androidx.wear.compose.material3.timeTextSeparator
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun TimeTextClockOnly() {
@@ -40,6 +42,7 @@ fun TimeTextClockOnly() {
     TimeText()
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun TimeTextWithStatus() {
@@ -52,6 +55,7 @@ fun TimeTextWithStatus() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun TimeTextWithStatusEllipsized() {
@@ -67,6 +71,7 @@ fun TimeTextWithStatusEllipsized() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun TimeTextOverrideTimeSourceForTesting() {

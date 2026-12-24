@@ -115,8 +115,8 @@ target, and variants.
 
 Render composable previews and store the golden baseline reference images:
 
-- **Linux and macOS** : `./gradlew update{SuiteName}{Target}{Variant}TestSuite` (for example, `./gradlew updateScreenshotTestDefaultDemoDebugTestSuite`)
-- **Windows** : `gradlew updateScreenshotTestDefaultDemoDebugTestSuite`
+- **Linux and macOS** : `./gradlew update{Variant}{SuiteName}{Target}TestSuite` (for example, `./gradlew updateDemoDebugScreenshotTestDefaultTestSuite`)
+- **Windows** : `gradlew updateDemoDebugScreenshotTestDefaultTestSuite`
 
 Reference images are generated and saved at:
 
@@ -126,14 +126,14 @@ Reference images are generated and saved at:
 
 Render fresh screenshots and compare them against reference images:
 
-- **Linux and macOS** : `./gradlew test{SuiteName}{Target}{Variant}TestSuite` (for example, `./gradlew testScreenshotTestDefaultDemoDebugTestSuite`)
-- **Windows** : `gradlew testScreenshotTestDefaultDemoDebugTestSuite`
+- **Linux and macOS** : `./gradlew test{Variant}{SuiteName}{Target}TestSuite` (for example, `./gradlew testDemoDebugScreenshotTestDefaultTestSuite`)
+- **Windows** : `gradlew testDemoDebugScreenshotTestDefaultTestSuite`
 
 ## Inspect test reports
 
 If differences are detected or tests fail, AGP generates an HTML test report.
 
-- **Report location** : `{module}/build/reports/tests/{taskName}/index.html` (for example, `app/build/reports/tests/testScreenshotTestDefaultDemoDebugTestSuite/index.html`)
+- **Report location** : `{module}/build/reports/tests/{taskName}/index.html` (for example, `app/build/reports/tests/testDemoDebugScreenshotTestDefaultTestSuite/index.html`)
 
 The updated report includes:
 
@@ -185,7 +185,7 @@ android {
 
 | Concept | Legacy setup (deprecated) | AGP test suites (recommended) |
 |---|---|---|
-| **Update task** | `./gradlew updateDebugScreenshotTest` | `./gradlew update{SuiteName}{Target}{Variant}TestSuite` |
-| **Test task** | `./gradlew validateDebugScreenshotTest` | `./gradlew test{SuiteName}{Target}{Variant}TestSuite` |
+| **Update task** | `./gradlew updateDebugScreenshotTest` | `./gradlew update{Variant}{SuiteName}{Target}TestSuite` |
+| **Test task** | `./gradlew validateDebugScreenshotTest` | `./gradlew test{Variant}{SuiteName}{Target}TestSuite` |
 | **Reference path** | `src/screenshotTestDebug/reference` | `src/{suiteName}{Target}{Variant}/reference` |
 | **Report path** | `build/reports/screenshotTest/debug/` | `build/reports/tests/{taskName}/` |

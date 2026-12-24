@@ -39,7 +39,9 @@ import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.curvedText
 import androidx.wear.compose.material3.scrollAway
 import androidx.wear.compose.material3.timeTextSeparator
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun ScrollAwaySample() {

@@ -87,7 +87,7 @@ Static references: <https://perfetto.dev/docs/analysis/stdlib-docs>,
 - Join on `utid` / `upid` (unique for the trace), not `tid` / `pid` (the OS recycles them). Ids like `id`, `utid`, `track_id` are fine as join keys but unstable across runs: report names (`thread.name`, `process.name`, `slice.name`) to the user.
 - Qualify every column: give every table, view, CTE and subquery an alias, and write every column as `{alias}.{column}`, including inside subqueries and `ON`, `WHERE` and `IN(...)` clauses. SQLite resolves an unqualified column that a subquery's own tables lack to a same-named column of the outer query, without an error; qualified names fail fast with `no such column` instead of returning wrong rows.
 - `dur = -1` means the slice was still open at trace end; `dur = 0` is an instant. When summing or bounding, use `IIF(dur = -1, trace_end() - ts, dur)`.
-- Match strings with `=`, `GLOB '*Render*'` or `regexp('render', name, 'i')`, not `LIKE` (slow, and `_` is a wildcard).
+- Match strings with `=`, `GLOB '*Render*'` or `regexp('render', name, 'i')`, not `LIKE` (slow, and `_` is a wildcard). `GLOB` reads `[...]` as a character class, so a bare `[` silently misses names like `VRI[...]` or `SurfaceView[...]`. Escape `[` as `[[]` (not `\[`), or use `instr(name, 'VRI[') > 0`.
 - Aggregate (`COUNT`, `SUM`, `GROUP BY`, `LIMIT`) instead of dumping raw rows; a trace can have millions.
 - Make statements re-runnable: `CREATE OR REPLACE PERFETTO TABLE|VIEW|FUNCTION|MACRO`. Virtual tables (`SPAN_JOIN`) do not support it: `DROP TABLE IF EXISTS x;` first.
 - Materialise expensive intermediates with `CREATE PERFETTO TABLE`.

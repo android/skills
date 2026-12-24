@@ -1,19 +1,20 @@
-To achieve maximum utilization of R8, the codebase must be configured correctly
-depending on the build script language (Kotlin DSL versus Groovy DSL).
+To achieve maximum utilization of R8, the codebase must be configured correctly.
+The configuration depends on the build script language (Kotlin DSL versus Groovy
+DSL).
 
 ## 1. App modules (`com.android.application`)
 
-The app's `build.gradle` or `build.gradle.kts` file must enable minification
-and resource shrinking within the `release` build type or the app's custom build
-type for release and performance testing. It must use the optimized default file
-(`proguard-android-optimize.txt`).
+The app's `build.gradle` or `build.gradle.kts` file must enable minification and
+resource shrinking. This applies to the `release` build type or the app's custom
+build type for release and performance testing. The build file must also use the
+optimized default file (`proguard-android-optimize.txt`).
 
-On **AGP 9.3 and higher** , the `optimization { enable = true }` DSL block turns
-on code shrinking (R8), resource shrinking, and `proguard-android-optimize.txt`
-in a single setting. When `optimization { enable = true }` is present in the
-release build type, all three checks are satisfied---do **not** report
-minification, resource shrinking, or `proguard-android-optimize.txt` as
-missing, and do **not** recommend switching back to `isMinifyEnabled` or
+On **AGP 9.3 and higher** , the `optimization { enable = true }` DSL block is a
+single setting. It turns on code shrinking (R8), resource shrinking, and
+`proguard-android-optimize.txt`. When `optimization { enable = true }` is
+present in the release build type, all three checks are satisfied. Do **not**
+report minification, resource shrinking, or `proguard-android-optimize.txt` as
+missing. Do **not** recommend switching back to `isMinifyEnabled` or
 `isShrinkResources`.
 
 **Kotlin DSL --- AGP 9.3 and higher (`build.gradle.kts`)**:

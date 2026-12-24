@@ -51,7 +51,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.AppCard
 import androidx.wear.compose.material3.Card
@@ -66,24 +65,27 @@ import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickInd
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicatorState
 import androidx.wear.compose.material3.onehandedgesture.oneHandedGesture
 import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGestureConfiguration
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 import kotlinx.coroutines.launch
 
-@Preview
+@WearComponentPreview
 @Sampled
 @Composable
 fun CardSample() {
     Card(onClick = { /* Do something */ }) { Text("Card") }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun NonClickableCardSample() {
     Card { Text("Non Clickable Card") }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
-fun CardWithOnLongClickSample(onLongClickHandler: () -> Unit) {
+fun CardWithOnLongClickSample(onLongClickHandler: () -> Unit = {}) {
     Card(
         onClick = { /* Do something */ },
         onLongClick = onLongClickHandler,
@@ -93,6 +95,7 @@ fun CardWithOnLongClickSample(onLongClickHandler: () -> Unit) {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun AppCardSample() {
@@ -106,6 +109,7 @@ fun AppCardSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun NonClickableAppCardSample() {
@@ -118,6 +122,7 @@ fun NonClickableAppCardSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun AppCardWithIconSample() {
@@ -141,6 +146,7 @@ fun AppCardWithIconSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun AppCardWithImageSample() {
@@ -178,6 +184,7 @@ fun AppCardWithImageSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun TitleCardSample() {
@@ -190,6 +197,7 @@ fun TitleCardSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun NonClickableTitleCardSample() {
@@ -198,6 +206,7 @@ fun NonClickableTitleCardSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun TitleCardWithSubtitleAndTimeSample() {
@@ -209,7 +218,7 @@ fun TitleCardWithSubtitleAndTimeSample() {
     )
 }
 
-@Preview
+@WearComponentPreview
 @Sampled
 @Composable
 fun TitleCardWithMultipleImagesSample() {
@@ -246,6 +255,7 @@ fun TitleCardWithMultipleImagesSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun TitleCardWithImageWithTimeAndTitleSample() {
@@ -263,6 +273,7 @@ fun TitleCardWithImageWithTimeAndTitleSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun NonClickableTitleCardWithImageWithTimeAndTitleSample() {
@@ -279,18 +290,21 @@ fun NonClickableTitleCardWithImageWithTimeAndTitleSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun OutlinedCardSample() {
     OutlinedCard(onClick = { /* Do something */ }) { Text("Outlined card") }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun NonClickableOutlinedCardSample() {
     OutlinedCard { Text("Non-clickable outlined card") }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun ImageCardSample() {
@@ -303,6 +317,7 @@ fun ImageCardSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun NonClickableImageCardSample() {
@@ -314,6 +329,7 @@ fun NonClickableImageCardSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun OutlinedAppCardSample() {
@@ -336,6 +352,7 @@ fun OutlinedAppCardSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun OutlinedTitleCardSample() {
@@ -351,7 +368,7 @@ fun OutlinedTitleCardSample() {
 }
 
 @Sampled
-@Preview
+@WearComponentPreview
 @Composable
 fun CardFillContentSample() {
     Card(
@@ -371,6 +388,7 @@ fun CardFillContentSample() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun AppCardContentWithOneHandedGestureSample() {
@@ -423,6 +441,7 @@ fun AppCardContentWithOneHandedGestureSample() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun TitleCardContentWithOneHandedGestureSample() {

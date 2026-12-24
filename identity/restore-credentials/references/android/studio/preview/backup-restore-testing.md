@@ -80,12 +80,12 @@ backup and restore testing:
 
 | Component | Minimum version | Recommended version |
 |---|---|---|
-| Android Studio | Rabbit 2 Canary 1 | Rabbit 2 Canary 4 or higher |
-| Android Gradle plugin (AGP) | 9.5.0-alpha06 | 9.5.0-alpha09 or higher |
-| `androidx.test.backup` libraries | 1.0.0-alpha01 | 1.0.0-alpha06 or higher |
+| Android Studio | Rabbit 2 Canary 1 | Rabbit 2 or later |
+| Android Gradle plugin (AGP) | 9.5.0-alpha06 | 9.5.0 or later |
+| `androidx.test.backup` libraries | 1.0.0-alpha01 | 1.0.0-alpha07 or higher |
 
-Each preview version of AGP requires the matching preview version of Android
-Studio. For more information, see [AGP previews](https://developer.android.com/studio/preview/features#agp-previews).
+If you use a preview version of AGP, use the matching preview version of
+Android Studio. For more information, see [AGP previews](https://developer.android.com/studio/preview/features#agp-previews).
 
 ## Set up your project
 
@@ -112,7 +112,7 @@ android {
     testOptions {
         backupTests {
             create("backupTest") {
-                backupTestLibraryVersion = "1.0.0-alpha06"
+                backupTestLibraryVersion = "1.0.0-alpha07"
             }
         }
     }
@@ -123,7 +123,7 @@ The suite name, `backupTest` in this example, determines the source set
 directories and the Gradle task names. You can customize the suite with the
 following optional properties:
 
-- Use the `backupTestLibraryVersion` property to set the version of the `androidx.test.backup` libraries that AGP adds to the suite, such as `"1.0.0-alpha06"`. This property is optional. If you omit it, AGP falls back to a default library version based on the AGP version. The examples on this page require version 1.0.0-alpha06 or higher.
+- Use the `backupTestLibraryVersion` property to set the version of the `androidx.test.backup` libraries that AGP adds to the suite, such as `"1.0.0-alpha07"`. This property is optional. If you omit it, AGP falls back to a default library version based on the AGP version. The examples on this page require version 1.0.0-alpha06 or higher.
 - Use `targetVariants` to specify the build variants that the suite tests, such as `targetVariants.add("demoDebug")`. This property is optional. If you omit it, the suite tests the variants of your module's `testBuildType`, which is `debug` by default. We recommend testing a debuggable variant because the cloud and device-to-device transport modes require a debuggable app.
 
 AGP adds the host library, `androidx.test.backup:backup-host`, and JUnit 5 to
@@ -180,13 +180,13 @@ that it uses.
 
 ### Test built-in storage types
 
-To test built-in storage types, call [`runBackupRestoreFlow`](https://developer.android.com/reference/kotlin/androidx/test/backup/host/BackupRestoreController#runBackupRestoreFlow(kotlin.collections.List,java.nio.file.Path,androidx.test.backup.host.BackupTransportMode,androidx.test.backup.host.BackupRestoreController)) with
+To test built-in storage types, call [`runBackupRestoreFlow`](https://developer.android.com/reference/kotlin/androidx/test/backup/host/BackupRestoreController#runBackupRestoreFlow(kotlin.collections.List,java.nio.file.Path,androidx.test.backup.host.BackupTransportMode,androidx.test.backup.host.BackupRestoreController,androidx.test.backup.host.AppResetMode)) with
 the data to seed, a directory for the backup file, and a transport mode. The
 method runs the following steps on the device:
 
 1. Seeds each storage domain.
 2. Backs up the app.
-3. Resets the app by clearing its data, or by reinstalling it when you pass the `AppResetMode.REINSTALL` value to the `resetMode` parameter.
+3. Resets the app by clearing its data, or by reinstalling it when you pass the [`AppResetMode.REINSTALL`](https://developer.android.com/reference/kotlin/androidx/test/backup/host/AppResetMode#REINSTALL) value to the `resetMode` parameter.
 4. Restores the backup.
 5. Verifies that each storage domain has the seeded value or is absent when wrapped in `StorageDomain.ExcludedData`.
 
@@ -275,7 +275,17 @@ passing an error message to `failure`.
 The `execute` method runs in your app's process on a background thread, so it
 can block until reads and writes finish. To access the test runner's
 instrumentation, such as [`UiAutomation`](https://developer.android.com/reference/android/app/UiAutomation), call
-[`InstrumentationRegistry.getInstrumentation`](https://developer.android.com/reference/kotlin/androidx/test/platform/app/InstrumentationRegistry#getInstrumentation()).
+[`InstrumentationRegistry.getInstrumentation`](https://developer.android.com/reference/kotlin/androidx/test/platform/app/InstrumentationRegistry#getInstrumentation()). The test
+runner also registers an
+[`ActivityLifecycleMonitor`](https://developer.android.com/reference/kotlin/androidx/test/runner/lifecycle/ActivityLifecycleMonitor) instance, so device
+actions can use the [`ActivityScenario`](https://developer.android.com/reference/kotlin/androidx/test/core/app/ActivityScenario) class and Espresso.
+To use the `ActivityScenario` class and Espresso, add their dependencies to the
+suite's `testApk` block.
+
+Device actions require exclusive access to the `UiAutomation` class and fail
+immediately if another `UiAutomation` session is active on the device. The
+runner reserves the `actionClass`, `argsFile`, `debug`, `redirect_dir`, and
+`runToken` argument keys.
 
 The following example seeds and verifies a theme setting in a
 [Proto DataStore](https://developer.android.com/topic/libraries/architecture/datastore), where `settingsDataStore` is a
@@ -419,6 +429,9 @@ When a device action fails, [`runOnDevice`](https://developer.android.com/refere
 Call [`getOrThrow`](https://developer.android.com/reference/kotlin/androidx/test/backup/host/BackupActionResult#getOrThrow()) to get the returned [`data`](https://developer.android.com/reference/kotlin/androidx/test/backup/host/BackupActionResult#data()) map
 on success or throw an `IOException` on failure.
 
+> [!NOTE]
+> **Note:** Calling `runOnDevice` restarts your app's process when starting instrumentation, which stops any activity previously launched by `launchApp` before asynchronous startup work completes. To test foreground startup work, such as a launcher activity's `onCreate` sign-in restore, launch and await your activity inside a [`BackupDeviceAction`](https://developer.android.com/reference/kotlin/androidx/test/backup/BackupDeviceAction) using [`ActivityScenario`](https://developer.android.com/reference/kotlin/androidx/test/core/app/ActivityScenario). Using `ActivityScenario` in a device action requires `androidx.test.backup` `1.0.0-alpha07` or later.
+
 ### Test transfers between devices
 
 To test a transfer between two devices, declare a `BackupRestoreController`
@@ -474,11 +487,12 @@ simulate the transfer on a single device.
 
 ### Choose devices
 
-By default, the test framework sorts online devices by serial number and gives
-each `BackupRestoreController` parameter its own matching device when enough
-devices are connected. Parameters that can't get a separate device share the
-first matching device. The `ANDROID_SERIAL` environment variable doesn't affect
-device assignment.
+Device selection follows these rules:
+
+- **AGP device list** : AGP passes online connected devices in the order returned by adb. By default, that list includes all online connected devices. If you set the `ANDROID_SERIAL` environment variable, the list includes only the matching online devices.
+- **Parameters without an explicit serial**: These parameters use only AGP's device list, in that order. When AGP doesn't provide a list, the framework sorts online devices by serial number.
+- **Distinct devices** : Each `BackupRestoreController` parameter gets its own matching device when enough matching devices are available. Remaining parameters share the first matching device.
+- **Explicit overrides** : Serial properties and the `serial` parameter of the `@Device` annotation override AGP's device list. If you set the `ANDROID_SERIAL` variable, every listed device must be connected, with at least one online, or Gradle fails before tests start.
 
 To choose devices without putting serial numbers in your tests, give each device
 parameter a role with `@Device(role = "...")`. Then, when you run the tests,
@@ -495,17 +509,19 @@ A binding applies only to parameters with that role. Other parameters get the
 remaining matching devices.
 
 You can also filter devices with `serial`, `api`, `minApi`, and `maxApi` on
-`@Device`, such as `@Device(role = "target", minApi = 35)`. To set serial
-numbers or exact API levels from the command line, pass the following system
-properties with `-D`:
+`@Device`, such as `@Device(role = "target", minApi = 35)`. If a `serial` value
+has no property binding and the matching device isn't online, the test fails
+instead of falling back to another device. To set serial numbers or exact API
+levels from the command line, pass the following system properties with the `-D`
+option:
 
 | System property | Description |
 |---|---|
-| `androidx.test.backup.device.serial.{role}` | The serial number of the device for parameters annotated with `@Device(role = "{role}")`. Takes precedence over `serials`, `serial`, and the `serial` value of `@Device`. |
-| `androidx.test.backup.device.serials` | A comma-separated list of serial numbers, assigned to device parameters in order. Takes precedence over `serial` and the `serial` value of `@Device`. |
-| `androidx.test.backup.device.serial` | The serial number for device parameters that `serials` doesn't cover. Takes precedence over the `serial` value of `@Device`. |
-| `androidx.test.backup.device.apis` | A comma-separated list of API levels, assigned to device parameters in order. Use `0` to match any API level. Replaces `api` on `@Device`, within `minApi` and `maxApi`. |
-| `androidx.test.backup.device.api` | The API level for device parameters that `apis` doesn't cover. Use `0` to match any API level. Replaces `api` on `@Device`, within `minApi` and `maxApi`. |
+| `androidx.test.backup.device.serial.{role}` | The serial number for parameters annotated with `@Device(role = "{role}")`, or for a logical `@Device(serial = "{name}")` value using the `serial.{name}` property. If a parameter sets both, the `serial.{role}` property takes precedence over the `serial.{name}` property. Both take precedence over literal `serial` values and the `serials` and `serial` properties. |
+| `androidx.test.backup.device.serials` | A comma-separated list of serial numbers indexed by 0-based `BackupRestoreController` parameter position in the method or constructor, including bound parameters. Applies to parameters without a role binding or a `serial` parameter on the `@Device` annotation, overriding the `serial` property. |
+| `androidx.test.backup.device.serial` | The serial number for device parameters that role bindings, the `serial` parameter of the `@Device` annotation, and the `serials` property don't cover. |
+| `androidx.test.backup.device.apis` | A comma-separated list of API levels indexed by 0-based `BackupRestoreController` parameter position in the method or constructor. Use `0` to match any API level. Replaces the `api` parameter on the `@Device` annotation. Fails if a non-zero value falls outside the `minApi` and `maxApi` bounds. |
+| `androidx.test.backup.device.api` | The API level for device parameters that the `apis` property doesn't cover. Use `0` to match any API level. Replaces the `api` parameter on the `@Device` annotation. Fails if a non-zero value falls outside the `minApi` and `maxApi` bounds. |
 
 The `serial`, `serials`, `api`, and `apis` properties apply to every test that
 runs, so use the `--tests` option to run only the tests that need them.
@@ -515,7 +531,8 @@ runs, so use the `--tests` option to run only the tests that need them.
 If your app uses [Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials), test that its
 restore key survives a backup and restore. The `CLOUD_ENCRYPTED` and
 `DEVICE_TO_DEVICE` modes include the restore key, but `CLOUD_UNENCRYPTED` and
-`LOCAL` don't.
+`LOCAL` don't. For step-by-step setup, manual fallback options, and pre-release
+checks, see [Test Restore Credentials](https://developer.android.com/identity/sign-in/test-restore-credentials).
 
 Write device actions that create the key and get it with Credential Manager. The
 create action returns the key's credential ID, so that the verify action can
@@ -622,7 +639,8 @@ class RestoreKeyTest {
 ```
 
 On API level 34 and lower, clearing app data can retain a recently restored key.
-Use the `AppResetMode.REINSTALL` value or the `reinstallApp` method to clear it.
+Use the `AppResetMode.REINSTALL` value or the [`reinstallApp`](https://developer.android.com/reference/kotlin/androidx/test/backup/host/BackupRestoreController#reinstallApp())
+method to clear it.
 If your app sets `android:allowBackup="false"`, you can still test restore keys
 in the `DEVICE_TO_DEVICE` mode using `StorageDomain.CustomData`.
 
@@ -641,8 +659,12 @@ restores keys created with `isCloudBackupEnabled` set to `false`.
 ### Keep app data between tests
 
 Before each test, the test framework clears your app's data on each device that
-the test uses. To turn this off for a test class or method, annotate it with
-`@Isolation(IsolationPolicy.MANUAL)`.
+the test uses and preserves non-one-time granted runtime permissions when
+possible. On API levels 31 to 34, automatic isolation also waits up to 10
+seconds after a cloud or device-to-device restore in the same test run. This
+wait keeps restore credentials from leaking between tests. To turn off automatic
+clearing for a test class or method, apply the
+`@Isolation(IsolationPolicy.MANUAL)` annotation.
 
 ### Write tests in Java
 
@@ -679,22 +701,24 @@ After a test run completes, AGP generates an HTML test report at
 When a test fails, the test framework identifies the failed step and saves
 logcat from each device used. It lists the saved file paths in the failure
 output. With AGP 9.6.0-alpha04 or higher, the framework also diagnoses backup
-rule issues and publishes host and device logs as JUnit file attachments.
+rule issues, reports restore credential status, and publishes host and device
+logs as JUnit file attachments. Host logs include a preflight summary once per
+device.
 
 To customize log and artifact capture, pass the following system properties with
 the `-D` option:
 
 - `androidx.test.backup.device.logs.enabled=false`: Turns off saving device logs when tests fail.
 - `androidx.test.backup.report.captureLogcatOnPass=true`: Saves device logcat for passing tests as well. Requires AGP 9.6.0-alpha04 or higher.
-- `androidx.test.backup.report.includeRawArchives=true`: Attaches raw backup archives to test report artifacts. Requires AGP 9.6.0-alpha04 or higher.
+- `androidx.test.backup.report.includeRawArchives=true`: Attaches raw backup archives to test report artifacts. Requires AGP 9.6.0-alpha04 or higher. Raw archives from the `CLOUD_ENCRYPTED` and `DEVICE_TO_DEVICE` modes include unencrypted Restore Credentials keys, so avoid attaching them to shared reports unless cleared.
 
 ## Troubleshoot failed restores
 
-A cloud or device-to-device restore fails with an error message in the
-following cases:
+A restore fails with an error message in the following cases:
 
-- **Google Play services skips your app** , for example because its application ID starts with `com.google.` or `com.android.`, its backup is empty, or it sets `android:allowBackup="false"`. To test an app with such an application ID, use the `LOCAL` mode. For other apps, restores that contain only a restore credential succeed with the `performRestore` method or a `StorageDomain.CustomData` flow.
-- **The Google Play services version is lower than 26.33.30** on a device or emulator that runs API level 36.1 or higher. Update Google Play services through the Play Store on the device, or use a system image that comes with version 26.33.30 or higher.
+- **Android skips your app in any transport mode** , for example because of a version downgrade without `android:restoreAnyVersion="true"`, a signing certificate mismatch, or missing package metadata. In the `BackupTransportMode.LOCAL` mode, restores also fail when the `bmgr` tool reports no restored package update.
+- **Google Play services skips your app** during a cloud or device-to-device restore. Common causes include an application ID starting with `com.google.` or `com.android.`, an empty backup, or setting `android:allowBackup="false"`. To test an app with such an application ID, use the `LOCAL` mode. For other apps, restores that contain only a restore credential succeed with the `performRestore` method or a `StorageDomain.CustomData` flow.
+- **The Google Play services version is lower than 26.33.30** for a cloud or device-to-device restore on a device or emulator that runs API level 36.1 or higher. Update Google Play services through the Play Store on the device, or use a system image that comes with version 26.33.30 or higher.
 
 ## Known issues and limitations
 

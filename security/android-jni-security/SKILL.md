@@ -11,7 +11,7 @@ description: Audits, detects, and remediates Android JNI and native C/C++ bounda
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-19'
+  last-updated: '2026-12-18'
   keywords:
   - recipe
   - Android

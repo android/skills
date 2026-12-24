@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -56,8 +55,10 @@ import androidx.wear.compose.material3.TitleCard
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.material3.rememberRevealState
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 import kotlinx.coroutines.launch
 
+@WearComponentPreview
 @Composable
 @Sampled
 fun SwipeToRevealSample() {
@@ -108,6 +109,7 @@ fun SwipeToRevealSample() {
     }
 }
 
+@WearComponentPreview
 @Composable
 @Sampled
 fun SwipeToRevealSingleActionCardSample() {
@@ -152,7 +154,7 @@ fun SwipeToRevealSingleActionCardSample() {
     }
 }
 
-@Preview
+@WearPreviewSmallRound
 @Composable
 @Sampled
 fun SwipeToRevealWithTransformingLazyColumnSample() {
@@ -228,7 +230,7 @@ fun SwipeToRevealWithTransformingLazyColumnSample() {
     }
 }
 
-@Preview
+@WearPreviewSmallRound
 @Composable
 @Sampled
 fun SwipeToRevealWithScalingLazyColumnSample() {
@@ -306,7 +308,7 @@ fun SwipeToRevealWithScalingLazyColumnSample() {
     }
 }
 
-@Preview
+@WearPreviewSmallRound
 @Composable
 @Sampled
 fun SwipeToRevealNoPartialRevealWithScalingLazyColumnSample() {

@@ -30,6 +30,7 @@ import androidx.wear.compose.material3.TextToggleButton
 import androidx.wear.compose.material3.TextToggleButtonDefaults
 import androidx.wear.compose.material3.touchTargetAwareSize
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun TextToggleButtonSample() {
@@ -43,6 +44,7 @@ fun TextToggleButtonSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun TextToggleButtonVariantSample() {
@@ -56,6 +58,7 @@ fun TextToggleButtonVariantSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun LargeTextToggleButtonSample() {

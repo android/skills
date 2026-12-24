@@ -29,6 +29,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonGroup
 import androidx.wear.compose.material3.Text
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun ButtonGroupSample() {
@@ -55,6 +56,7 @@ fun ButtonGroupSample() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun ButtonGroupThreeButtonsSample() {

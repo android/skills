@@ -47,10 +47,13 @@ Use the AppWidget Updates and Memory [Android skill](https://developer.android.c
 
 #### How the system calculates the memory ceiling
 
-The system sets the widget bitmap memory budget at `6 * width * height` bytes
-(`1.5 * 4 * width * height`, equivalent to 1.5 times the size of a full-screen
-`ARGB_8888` buffer) for the active display configuration. Under API level 37 and
-higher, this calculation includes both of the following:
+The system computes the widget bitmap memory budget at `6 * width * height`
+bytes (`1.5 * 4 * width * height`, equivalent to 1.5 times the size of a
+full-screen `ARGB_8888` buffer) once at boot from the real size of the default
+display, rather than recomputing it when the active display configuration
+changes. The limit applies per widget instance (`appWidgetId`), with no
+per-package or per-host aggregate cap. Under API level 37 and higher, this
+calculation includes both of the following:
 
 - In-memory [`Bitmap`](https://developer.android.com/reference/android/graphics/Bitmap) and bitmap-backed [`Icon`](https://developer.android.com/reference/android/graphics/drawable/Icon) objects (`Icon.TYPE_BITMAP` and `Icon.TYPE_ADAPTIVE_BITMAP`) stored in `RemoteViews.mBitmapCache` (such as calls to `setImageViewBitmap`, `Icon.createWithBitmap`, `Icon.createWithAdaptiveBitmap`, or Jetpack Glance `ImageProvider(bitmap)`). Each unique `Bitmap` or bitmap-backed `Icon` instance in `mBitmapCache` is counted once per `RemoteViews` hierarchy.
 - URI-backed images (`Icon.createWithContentUri`, `setImageViewUri`, or Glance `ImageProvider(uri)`) don't count toward the `RemoteViews` IPC byte cap in `system_server`, but the widget host process decodes the referenced `content://` file at full resolution into its own heap. Prefer passing a downsampled `Bitmap` directly in memory (`androidx.glance.ImageProvider(bitmap)` or `setImageViewBitmap`), as `FileProvider` URI permission grants fail when a work-profile widget is placed on a personal home screen. If your widget must use a `FileProvider` URI, always write a downsampled image into `context.cacheDir` first.
@@ -64,9 +67,12 @@ and foldables, do the following:
    and higher, read the active window bounds from
    `WindowManager.currentWindowMetrics.bounds` rather than
    `resources.displayMetrics`. On multi-resolution devices and foldables,
-   `displayMetrics` can report inactive display dimensions. Estimate your total
-   widget image budget at `6L * bounds.width() * bounds.height()`
-   as shown in the following example:
+   `displayMetrics` can report inactive display dimensions. Because the system
+   caches the cap once at boot, unfolding a foldable or raising display
+   resolution after boot can make `currentWindowMetrics.bounds` larger than the
+   enforced cap---always downsample images to the widget's viewable dimensions
+   first. Estimate your total widget image budget at
+   `6L * bounds.width() * bounds.height()` as shown in the following example:
 
    ```kotlin
    private const val FALLBACK_MAX_BYTES = 15_000_000L

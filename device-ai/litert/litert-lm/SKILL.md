@@ -13,7 +13,7 @@ description: Builds an Android app running an open text LLM on-device (CPU or GP
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-27'
+  last-updated: '2026-12-18'
   keywords:
   - LiteRT-LM
   - litertlm
@@ -36,8 +36,8 @@ changing the code.
 
 ## Prerequisites
 
-- A Kotlin Android project (the Android Studio Empty Activity template is enough). The `litertlm-android` 0.18.0 AAR declares `minSdk` 24.
-- The dependency in the app-level `build.gradle.kts` file from Google Maven: `implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")`. Google Maven lists the later releases.
+- A Kotlin Android project (the Android Studio Empty Activity template is enough). The `litertlm-android` 0.20.0 AAR declares `minSdk` 24.
+- The dependency in the app-level `build.gradle.kts` file from Google Maven: `implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")`. Google Maven lists the later releases.
 - For the GPU backend, two `uses-native-library` entries inside `<application>` in `AndroidManifest.xml`. Add the `INTERNET` permission if the app downloads the model.
 - The model file lives on the device's file system (hundreds of MB to a few GB), never in `assets/` or in the APK.
 
@@ -67,12 +67,12 @@ android {
 }
 
 dependencies {
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
 }
 ```
 
 If the project uses Hilt, check the Dagger version first. `litertlm-android`
-0.18.0 carries Kotlin 2.4 metadata, which Hilt 2.59.2 can't read. The build
+0.20.0 carries Kotlin 2.4 metadata, which Hilt 2.59.2 can't read. The build
 then fails in `hiltJavaCompileDebug` with `Provided Metadata instance has
 version 2.4.0, while maximum supported version is 2.3.0`. Pick one fix:
 
@@ -162,8 +162,7 @@ Create the engine with `EngineConfig(modelPath = ..., backend = ...,
 cacheDir = ...)` and call `initialize` on a background thread:
 
 - `Backend.CPU()` is the default of `EngineConfig` and needs nothing from the device.
-- `Backend.GPU()` needs the two manifest lines from Step 1. Without them, the engine initializes, and the first reply ends in the error `Can not find
-  OpenCL library on this device`.
+- `Backend.GPU()` uses the OpenCL library that the two manifest lines from Step 1 declare.
 - `cacheDir` speeds up the second load.
 
 ### Step 5: Implement the conversation ViewModel
@@ -371,11 +370,11 @@ Report the steps that apply to the user after the code compiles:
 | First reply is slow. | `initialize` ran on first use. | Load at app start and set `cacheDir`. |
 | First GPU reply ends in `Can not find OpenCL library on this device`. | The manifest lacks the `uses-native-library` entries. | Add both entries from Step 1 inside `<application>`. |
 | `close` throws `IllegalStateException`. | The engine or conversation was closed twice, or `initialize` threw. | Store the engine only after `initialize` returns, and set each field to `null` after `close`. |
-| Build fails with `[Hilt] Provided Metadata instance has version 2.4.0`. | Hilt 2.59.2 can't read the Kotlin 2.4 metadata in `litertlm-android` 0.18.0. | Follow Path A or Path B in Step 1. |
+| Build fails with `[Hilt] Provided Metadata instance has version 2.4.0`. | Hilt 2.59.2 can't read the Kotlin 2.4 metadata in `litertlm-android` 0.20.0. | Follow Path A or Path B in Step 1. |
 
 ## Checklist
 
-- \[ \] Is `minSdk` set to `24` or higher and is `com.google.ai.edge.litertlm:litertlm-android:0.18.0` added in `app/build.gradle.kts`?
+- \[ \] Is `minSdk` set to `24` or higher and is `com.google.ai.edge.litertlm:litertlm-android:0.20.0` added in `app/build.gradle.kts`?
 - \[ \] For the GPU backend, does `AndroidManifest.xml` declare `libvndksupport.so` and `libOpenCL.so` with `android:required="false"` inside `<application>`?
 - \[ \] Is the `.litertlm` file loaded from an absolute path on the device's file system, never from `assets/`?
 - \[ \] Do `initialize`, `sendMessageAsync`, `cancelProcess`, and `close` all run on the same single-thread background executor?

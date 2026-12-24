@@ -35,10 +35,12 @@ import androidx.wear.compose.material3.DatePicker
 import androidx.wear.compose.material3.DatePickerType
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun DatePickerSample() {
@@ -67,6 +69,7 @@ fun DatePickerSample() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun DatePickerYearMonthDaySample() {
@@ -98,6 +101,7 @@ fun DatePickerYearMonthDaySample() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun DatePickerFutureOnlySample() {

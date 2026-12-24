@@ -48,30 +48,28 @@ through a high-level interface:
 - [**Proofreading**](https://developers.google.com/ml-kit/genai/proofreading/android): Proofread short chat messages.
 - [**Rewriting**](https://developers.google.com/ml-kit/genai/rewriting/android): Rewrite short chat messages in different tones or styles.
 - [**Semantic Search**](https://developers.google.com/ml-kit/genai/embedding/android): Generate vector embeddings for text and images using the Embedding API and pair them with AndroidX AppSearch to find content by meaning.
+- [**Decisions**](https://developers.google.com/ml-kit/genai/decision/android) (Alpha): Ask boolean, choice, or score questions about text and images, and get decisions with calibrated probabilities.
 
 
 ## Android skills
 
-[View on GitHub](https://github.com/android/skills/tree/main/device-ai/ml-kit-genai-prompt-api)
+[View on GitHub](https://github.com/android/skills/tree/main/device-ai)
 
-### Use the ML Kit Prompt API
+### ML Kit GenAI APIs
 
-Use an [Android skill](https://developer.android.com/tools/agents/android-skills) to integrate and optimize the ML Kit Prompt API in your app. To install the skill from the [Android CLI](https://developer.android.com/tools/agents/android-cli), run:
+Use [Android skills](https://developer.android.com/tools/agents/android-skills) from the [Android CLI](https://developer.android.com/tools/agents/android-cli) to integrate ML Kit GenAI APIs in your app.  
+
+To install the Prompt API skill, run:
 
     android skills add ml-kit-genai-prompt-api
 
-<br />
-
-
-## Android skills
-
-[View on GitHub](https://github.com/android/skills/tree/main/device-ai/ml-kit-genai-embedding)
-
-### ML Kit GenAI Embeddings API
-
-Use the ML Kit GenAI Embeddings API [Android skill](https://developer.android.com/tools/agents/android-skills) to implement on-device text and multimodal embeddings and semantic search in your app. To install the skill from the [Android CLI](https://developer.android.com/tools/agents/android-cli), run:
+To install the Embeddings API skill for on-device text and multimodal embeddings and semantic search, run:
 
     android skills add ml-kit-genai-embedding
+
+To install the Decisions API skill for calibrated on-device structured decisions, run:
+
+    android skills add ml-kit-genai-decision
 
 <br />
 

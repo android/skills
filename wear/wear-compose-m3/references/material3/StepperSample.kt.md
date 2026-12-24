@@ -40,7 +40,9 @@ import androidx.wear.compose.material3.rangeSemantics
 import androidx.wear.compose.material3.samples.icons.HeadphoneIcon
 import androidx.wear.compose.material3.samples.icons.VolumeDownIcon
 import androidx.wear.compose.material3.samples.icons.VolumeUpIcon
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun StepperSample() {
@@ -65,6 +67,7 @@ fun StepperSample() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun StepperWithIntegerSample() {
@@ -88,6 +91,7 @@ fun StepperWithIntegerSample() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun StepperWithRangeSemanticsSample() {
@@ -115,6 +119,7 @@ fun StepperWithRangeSemanticsSample() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun StepperWithButtonSample() {

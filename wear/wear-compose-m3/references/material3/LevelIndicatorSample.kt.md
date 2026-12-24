@@ -36,7 +36,9 @@ import androidx.wear.compose.material3.LevelIndicator
 import androidx.wear.compose.material3.StepperDefaults
 import androidx.wear.compose.material3.samples.icons.VolumeDownIcon
 import androidx.wear.compose.material3.samples.icons.VolumeUpIcon
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun LevelIndicatorSample() {

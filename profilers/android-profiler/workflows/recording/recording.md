@@ -29,6 +29,7 @@ If no group and option records what the user asked for, follow
 - For a fixed duration, pass `--duration` (or the command's duration option), plus its wait option to block until the recording is saved. Without blocking, `start` returns right away, and the recording is done when `android profiler session status --session=<id>` no longer shows `RECORDING`.
 - For an action of unknown length, run `start` without `--duration`, ask the user to do the action, then run the `stop` command that `start` prints. Always run `stop`: otherwise the device keeps recording until it hits its limit (such as the maximum duration or file size).
 - Use the command's default options unless the user or app needs others (for example, `--type=perfetto` to record a heap dump from a profileable, non-debuggable app). If the reference page says the options used leave out data (such as field values), tell the user what is missing.
+- When recording a `systemtrace` for rendering, game, or GPU symptoms, pass `--preset=graphics --package=<pkg>` (check the `systemtrace` reference pages for the exact metrics it enables). Its Vulkan options apply only to app processes started after session preparation (`--launch`, or `prepare` before launching the app), and on `user` OS builds only to debuggable apps.
 - Without `--duration`, run `start` without its wait option and end the recording with `stop`. A waiting `start` (such as `systemtrace start --wait`) blocks the shell until the recording ends.
 - Ask the user before running a command that builds, installs, or changes their project.
 

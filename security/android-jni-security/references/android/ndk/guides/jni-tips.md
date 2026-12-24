@@ -20,6 +20,19 @@ the **JNI heap** view in the [Memory Profiler](https://developer.android.com/stu
 in Android Studio 3.2 and higher.
 
 
+## Android skills
+
+[View on GitHub](https://github.com/android/skills/tree/main/security/android-jni-security)
+
+### Android JNI security
+
+Use the JNI security [Android skill](https://developer.android.com/tools/agents/android-skills) to audit, detect, and remediate JNI boundary security vulnerabilities in C and C++ code. To install the skill from the [Android CLI](https://developer.android.com/tools/agents/android-cli), run:
+
+    android skills add android-jni-security
+
+<br />
+
+
 ## General tips
 
 <br />

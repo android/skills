@@ -23,9 +23,13 @@ Follow the case that applies:
    If `data_loss > 0`, inspect `stats` (`value > 0`) and report what was
    dropped. `kswapd` or `kcompactd` activity alone doesn't prove memory
    exhaustion; check `MemAvailable` and report `lmk_kills`. Counter tracks (CPU
-   and GPU frequency, memory) record a value only when it changes. On a CPU with
-   no frequency track, or before a track's first sample, the value is unknown,
-   not nominal. Report it as a data gap instead of assuming.
+   and GPU frequency, memory) have samples only when emitted; consecutive values
+   can repeat. On a CPU with no frequency track, or before a track's first
+   sample, the value is unknown, not nominal. Report it as a data gap instead of
+   assuming. `trace_start()` and `trace_end()` span every track, including ones
+   starting long before `sched` or with unaligned timestamps. Take the window
+   from `sched` or symptom slices, and clip intervals to it. Verify a track
+   overlaps that window before joining or aggregating.
 2. **Blocked threads (`S` and `D`):** For synchronous binder calls, join
    `android_monitor_contention` (`android.monitor_contention`) to
    `android_binder_txns` (`android.binder`) on `binder_reply_id` across all
@@ -57,12 +61,25 @@ Follow the case that applies:
    to `actual_frame_timeline_slice` on `actual_frame_timeline_id = id`), not by
    a 16.7 ms duration cutoff. `jank_type` can list several labels, so match
    `GLOB '*App Deadline Missed*'`. Only those frames are late because of the
-   app. `Buffer Stuffing` and `Prediction Error` frames aren't.
+   app. `Buffer Stuffing` and `Prediction Error` frames aren't. `android_frames`
+   and an app's rows in `actual_frame_timeline_slice` cover frames drawn
+   through the UI toolkit. Games and other apps that draw from their own Vulkan
+   or OpenGL ES thread usually have no rows there, even when they have
+   `Choreographer#doFrame` slices, so an empty result isn't evidence of smooth
+   rendering. Their present slices (`eglSwapBuffers*`, `QueuePresentKHR`) can
+   nest inside one another, so one frame can produce more than one present
+   slice.
 
 6. **Compose:** When the app's main-thread time in the symptom window, in any
    state, is inside `Recomposer:*`, `Compose:*`, `AndroidOwner:*` or `compose:*`
    slices, also follow
    `$SKILL_ROOT/workflows/system-trace-analysis/references/compose.md`.
+
+7. **GPU:** When earlier checks show an app rendering from its own Vulkan or
+   OpenGL ES thread, long `waiting for GPU completion` waits,
+   `SurfaceFlinger GPU Deadline Missed` frames, or render-thread buffer waits
+   while frames drop, or the user asks about GPU load, clocks, or power, also
+   follow `$SKILL_ROOT/workflows/system-trace-analysis/references/gpu.md`.
 
 ## Report
 

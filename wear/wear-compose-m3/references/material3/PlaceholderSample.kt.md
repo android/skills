@@ -52,6 +52,7 @@ import kotlinx.coroutines.delay
  * approach is suitable for situations where the developer has an approximate knowledge of how big
  * the content is going to be and it doesn't have cached data that can be shown.
  */
+@WearComponentPreview
 @Sampled
 @Composable
 fun ButtonWithIconAndLabelAndPlaceholders() {
@@ -103,6 +104,7 @@ fun ButtonWithIconAndLabelAndPlaceholders() {
  * This sample doesn't use placeholders for the label as there is some cached data that can be shown
  * while loading.
  */
+@WearComponentPreview
 @Sampled
 @Composable
 fun ButtonWithIconAndLabelCachedData() {
@@ -159,6 +161,7 @@ fun ButtonWithIconAndLabelCachedData() {
  * placeholder in the modifier chain - otherwise the shimmer will be drawn underneath the
  * placeholder and will not be visible.
  */
+@WearComponentPreview
 @Sampled
 @Composable
 fun TextPlaceholder() {
