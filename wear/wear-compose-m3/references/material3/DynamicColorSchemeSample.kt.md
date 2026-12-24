@@ -35,7 +35,9 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.dynamicColorScheme
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun DynamicColorSchemeSample() {

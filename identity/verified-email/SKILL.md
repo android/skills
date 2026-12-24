@@ -8,7 +8,7 @@ description: Provides a complete workflow for implementing verified email retrie
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-07'
+  last-updated: '2026-12-23'
   keywords:
   - implementation
   - Android

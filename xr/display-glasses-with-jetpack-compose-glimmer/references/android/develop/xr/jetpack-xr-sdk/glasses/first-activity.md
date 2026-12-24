@@ -35,7 +35,7 @@ Add the following [library dependencies for intelligent eyewear](https://develop
 
 ```groovy
 dependencies {
-    implementation "androidx.xr.runtime:runtime:1.1.0-alpha03"
+    implementation "androidx.xr.runtime:runtime:1.1.0-alpha04"
     implementation "androidx.xr.projected:projected:1.0.0-alpha14"
     implementation "androidx.xr.arcore:arcore:1.0.0"
 }
@@ -45,7 +45,7 @@ dependencies {
 
 ```kotlin
 dependencies {
-    implementation("androidx.xr.runtime:runtime:1.1.0-alpha03")
+    implementation("androidx.xr.runtime:runtime:1.1.0-alpha04")
     implementation("androidx.xr.projected:projected:1.0.0-alpha14")
     implementation("androidx.xr.arcore:arcore:1.0.0")
 }

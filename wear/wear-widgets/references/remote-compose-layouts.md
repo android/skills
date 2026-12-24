@@ -1,13 +1,13 @@
-Remote Compose uses dedicated `@RemoteComposable` layout containers, modifiers,
-and state wrappers in `androidx.compose.remote.creation.compose.*` and
-Material 3 components in `androidx.wear.compose.remote.material3.*`.
+Remote Compose uses `@RemoteComposable` containers and modifiers from
+`androidx.compose.remote.creation.compose.*` and Material 3 components from
+`androidx.wear.compose.remote.material3.*`.
 
 ## 1. Adaptive container sizing (`SMALL` versus `LARGE`)
 
-Inspect `params.containerType` in `provideWidgetData` to distinguish
+Check `params.containerType` in `provideWidgetData` to tell
 `ContainerInfo.CONTAINER_TYPE_SMALL` (`1x1` cards) from
-`ContainerInfo.CONTAINER_TYPE_LARGE` (`2x1` cards). Adapt layout density,
-padding, visible rows, and typography for each container size:
+`ContainerInfo.CONTAINER_TYPE_LARGE` (`2x1` cards). Adjust density, padding,
+row count, and text sizes for each size:
 
 ```kotlin
 import androidx.compose.remote.creation.compose.layout.RemoteAlignment
@@ -54,12 +54,9 @@ fun AdaptiveCardContent(
 
 ## 2. Unmasked full-bleed background images
 
-When a widget displays background artwork or photography:
-
-1. Decode the drawable in `provideWidgetData` with `BitmapFactory.decodeResource(context.resources, R.drawable.<bg_res>)`.
-2. Pass the background to `WearWidgetDocument`'s `background` composable parameter rather than inside the `content` lambda (which `WearWidgetContainer` insets with `horizontalPaddingDp` and `verticalPaddingDp`). Convert the `Bitmap` using `RemoteImageBitmap` (`bitmap.asImageBitmap`) and render it with `RemoteImage`, `RemoteModifier.fillMaxSize`, and `contentScale = RemoteContentScale.Crop` so it fills both `SMALL` and `LARGE` aspect ratios without letterboxing.
-3. **NEVER** apply `CircleShape`, `RoundedCornerShape`, or manual `cornerRadius` clipping to full-bleed backgrounds. `WearWidgetDocument` automatically clips the background surface to match the watch's round or squircle border.
-4. Downscale background bitmaps before encoding to `RemoteImageBitmap` to keep the encoded payload within 300 KB. Glance Wear logs a warning above 300 KB and throws `WearWidgetContentTooLargeException` above 400 KB.
+1. Decode the drawable in `provideWidgetData` and downscale large bitmaps first while preserving the aspect ratio (for example, with `BitmapFactory.Options.inSampleSize` or proportional `Bitmap.createScaledBitmap` using `maxOf(width, height)` rather than forcing equal width and height). Glance warns over 300 KB and throws `WearWidgetContentTooLargeException` over 400 KB.
+2. Pass the background to `WearWidgetDocument`'s `background` slot instead of inside the padded `content` lambda. Convert the bitmap with `RemoteImageBitmap` (`bitmap.asImageBitmap`) and draw it with `RemoteImage`, `RemoteModifier.fillMaxSize`, and `contentScale = RemoteContentScale.Crop`.
+3. Leave background artwork unclipped. Do not add `CircleShape`, `RoundedCornerShape`, or manual corner radii; `WearWidgetDocument` clips the edges to match the watch shape.
 
 ```kotlin
 import android.graphics.Bitmap
@@ -116,11 +113,10 @@ fun fullBleedBackgroundDocument(
 
 ## 3. Responsive multi-item grids and rows
 
-Combine `RemoteColumn` and `RemoteRow` with `RemoteArrangement.spacedBy` to
-arrange avatars, quick actions, or status badges with a bottom action button.
-Display fewer items in `SMALL` containers and the full grid in `LARGE`
-containers. Wrap each item in a `.clickable(onItemClick)` container so both
-`RemoteImage` and fallback `RemoteText` branches respond to clicks:
+Use `RemoteColumn` and `RemoteRow` with `RemoteArrangement.spacedBy` to show
+fewer items in `SMALL` containers and the full grid in `LARGE` containers. Put
+`.clickable(onItemClick)` on the item container so both `RemoteImage` and
+fallback `RemoteText` branches stay clickable:
 
 ```kotlin
 import android.graphics.Bitmap

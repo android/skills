@@ -14,7 +14,7 @@ Set up the Compose Compiler Gradle plugin:
 
    ```toml
    [versions]
-   kotlin = "2.4.10"
+   kotlin = "2.5.0"
 
    [plugins]
    org-jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
@@ -51,7 +51,7 @@ is used:
 
 ```kotlin
 plugins {
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" // this version matches your Kotlin version
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" // this version matches your Kotlin version
 }
 ```
 
@@ -60,7 +60,7 @@ Add the classpath to your top-level project `build.gradle.kts` file:
 ```kotlin
 buildscript {
     dependencies {
-        classpath("org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.4.10")
+        classpath("org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.5.0")
     }
 }
 ```

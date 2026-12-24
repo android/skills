@@ -46,10 +46,12 @@ import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
-fun SimpleSwipeToDismissBox(navigateBack: () -> Unit) {
+fun SimpleSwipeToDismissBox(navigateBack: () -> Unit = {}) {
     SwipeToDismissBox(onDismissed = navigateBack) { isBackground ->
         if (isBackground) {
             Box(
@@ -68,6 +70,7 @@ fun SimpleSwipeToDismissBox(navigateBack: () -> Unit) {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun StatefulSwipeToDismissBox() {
@@ -140,9 +143,10 @@ fun StatefulSwipeToDismissBox() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
-fun EdgeSwipeForSwipeToDismiss(navigateBack: () -> Unit) {
+fun EdgeSwipeForSwipeToDismiss(navigateBack: () -> Unit = {}) {
     val state = rememberSwipeToDismissBoxState()
 
     // When using Modifier.edgeSwipeToDismiss, it is required that the element on which the

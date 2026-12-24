@@ -6,7 +6,7 @@ description: Analyze and create a testing strategy for Android apps - install te
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-16'
+  last-updated: '2026-12-22'
   keywords:
   - android
   - testing

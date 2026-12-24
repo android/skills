@@ -34,9 +34,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.annotation.FrequentlyChangingValue
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -91,7 +92,10 @@ public class StackState(@IntRange(from = 0) initialTopItem: Int = 0) : Scrollabl
         require(initialTopItem >= 0) { "initialTopItem must be non-negative" }
     }
 
-    internal var itemCount by mutableIntStateOf(0)
+    internal var itemHolderState: State<StackItemHolder>? by mutableStateOf(null)
+
+    internal val itemCount: Int
+        get() = itemHolderState?.value?.itemCount ?: 0
 
     internal val pagerState = PagerState(currentPage = initialTopItem, pageCount = { itemCount })
 
@@ -199,8 +203,9 @@ public class StackState(@IntRange(from = 0) initialTopItem: Int = 0) : Scrollabl
         get() = pagerState.isScrollInProgress
 
     @get:Suppress("GetterSetterNames")
-    override val canScrollForward: Boolean
-        get() = pagerState.currentPage < pagerState.pageCount - 1
+    override val canScrollForward: Boolean by computedStateOf {
+        pagerState.currentPage < pagerState.pageCount - 1
+    }
 
     @get:Suppress("GetterSetterNames")
     override val canScrollBackward: Boolean

@@ -39,10 +39,12 @@ import androidx.wear.compose.material3.PagerScaffoldDefaults
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.VerticalPageIndicator
 import androidx.wear.compose.material3.VerticalPagerScaffold
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
-fun HorizontalPageIndicatorWithPagerSample(navigateBack: () -> Unit) {
+fun HorizontalPageIndicatorWithPagerSample(navigateBack: () -> Unit = {}) {
     val pageCount = 9
     val pagerState = rememberPagerState { pageCount }
 
@@ -76,6 +78,7 @@ fun HorizontalPageIndicatorWithPagerSample(navigateBack: () -> Unit) {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun VerticalPageIndicatorWithPagerSample() {

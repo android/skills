@@ -12,7 +12,7 @@ description: Guidance for Wear OS Compose Material3 (Wear Compose Material 3 / W
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-13'
+  last-updated: '2026-12-19'
   keywords:
   - Wear OS
   - Compose
@@ -272,6 +272,7 @@ the component syntax.
    - \[ \] Ensure items morph and scale (apply to components **within** `TransformingLazyColumn`, not the list itself):
      - \[ \] Use `Modifier.transformedHeight(this, transformationSpec)`.
      - \[ \] Use `transformation = SurfaceTransformation(transformationSpec)` (`androidx.wear.compose.material3.SurfaceTransformation`).
+     - \[ \] For custom surface composables, follow item 15.
    - \[ \] If configuring a list for snapping, use `flingBehavior` and `rotaryScrollableBehavior` **together**:
 
 
@@ -383,6 +384,12 @@ the component syntax.
     - \[ \] In `1.7.x`, guard `showIndicator()` in `onGestureAvailable` with a remembered boolean flag (resetting on `Lifecycle.Event.ON_STOP` using `LifecycleEventEffect`) or remember the `Modifier.oneHandedGesture` instance so recompositions (such as toggling `"play"`/`"pause"` labels) do not replay the hint animation.
     - \[ \] You must pass an explicit, stable `gestureId` string to `rememberOneHandedGestureConfiguration` when a gesture-enabled component is inside conditional `if`/`else` branches, and you must provide `CompositionLocalProvider(LocalOneHandedGestureEnabled provides
       enabled)` when the control has an `enabled` parameter.
+15. Custom composables in `TransformingLazyColumn` (`SurfaceTransformation`)
+
+    - \[ \] Follow [SurfaceTransformationSample](https://developer.android.com/static/agents/skills/wear/wear-compose-m3/references/material3/SurfaceTransformationSample.kt) for custom surface composables used in a `TransformingLazyColumn`.
+    - \[ \] Accept a nullable `transformation: SurfaceTransformation? = null` parameter (after `modifier`) so the composable works both inside a `TransformingLazyColumn` and standalone (for example, in previews).
+    - \[ \] At the `TransformingLazyColumn` call site, include `Modifier.transformedHeight(this, transformationSpec)` and `minimumVerticalContentPadding` on the item's root modifier chain, along with `transformation = SurfaceTransformation(transformationSpec)`.
+    - \[ \] Apply modifiers in the same order as `Modifier.surface` and [SurfaceTransformationSample](https://developer.android.com/static/agents/skills/wear/wear-compose-m3/references/material3/SurfaceTransformationSample.kt): container `graphicsLayer` (`applyContainerTransformation()`), caller `modifier`, container background (`Modifier.drawBehind` with a remembered `createContainerPainter(...)`, or `Modifier.clip(shape)` with a plain background when `transformation == null`), and content `graphicsLayer` (`shape`, `clip = true`, `applyContentTransformation()`).
 
 ### Capability 4: Migrating from XML Views
 

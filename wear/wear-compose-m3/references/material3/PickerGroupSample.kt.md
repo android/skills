@@ -35,7 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.PickerGroup
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberPickerState
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun PickerGroupSample() {
@@ -77,6 +79,7 @@ fun PickerGroupSample() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun AutoCenteringPickerGroup() {

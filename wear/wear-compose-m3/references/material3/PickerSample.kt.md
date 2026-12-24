@@ -36,8 +36,10 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Picker
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberPickerState
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 import kotlinx.coroutines.launch
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun SimplePicker() {
@@ -72,6 +74,7 @@ fun SimplePicker() {
     }
 }
 
+@WearComponentPreview
 @Sampled
 @Composable
 fun PickerScrollToOption() {
@@ -89,6 +92,7 @@ fun PickerScrollToOption() {
     }
 }
 
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun PickerAnimateScrollToOption() {

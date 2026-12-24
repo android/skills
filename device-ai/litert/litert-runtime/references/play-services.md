@@ -129,6 +129,7 @@ val environment = try {
     _uiState.value = UiState(error = e.message)
     return@launch
 }
+if (classifier != null) return@launch
 classifier = Classifier(appContext, preferred, environment)
 ```
 

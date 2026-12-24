@@ -1,12 +1,9 @@
-## 1. Composable preview suites (`Squircle`, `Round`, and `Rectangular`)
+## 1. Composable preview suites (`androidx.glance.wear.tooling.preview`)
 
-Annotate preview functions with `@Preview` and pass one of the predefined
-`PreviewParameterProvider` suites to `@PreviewParameter`. Call
-`WearWidgetPreview(widget, params)` to render `SMALL` and `LARGE` containers:
-
-- **`SquircleAllWidgetPreviewParams`**: Rounded rectangle containers.
-- **`RoundAllWidgetPreviewParams`**: Pill-shaped containers.
-- **`RectangularAllWidgetPreviewParams`** : Uncropped rectangular containers with display-safe padding at `320 dpi` for generating widget picker preview assets.
+Import `WearWidgetPreview`, `SquircleAllWidgetPreviewParams`,
+`RoundAllWidgetPreviewParams`, and `RectangularAllWidgetPreviewParams` from
+`androidx.glance.wear.tooling.preview` (not `androidx.glance.wear.testing`).
+Add `@Preview` functions that call `WearWidgetPreview(widget, params)`.
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -57,32 +54,26 @@ fun MyWidgetCatalogPreview(
 
 ## 2. Widget picker preview PNGs (`res/drawable-nodpi/`)
 
-Wear OS displays static preview images in the system widget picker for each
-`<container>` declared in the `@xml/` provider configuration.
+Render the `RectangularAllWidgetPreviewParams` `@Preview` at
+`device = "spec:width=1000dp,height=1000dp,dpi=320"` using Android Studio Design
+or CLI preview tools. Save unmasked PNGs in `app/src/main/res/drawable-nodpi/`
+so Android does not scale them by density:
 
-### Generating and saving rectangular preview assets
-
-1. Render the `@Preview` function configured with `RectangularAllWidgetPreviewParams::class` and `device = "spec:width=1000dp,height=1000dp,dpi=320"`. This suite produces uncropped rectangular variants for both `SMALL` and `LARGE` containers.
-2. Extract the rendered images from the Android Studio **Design** surface (**Copy Image** or save) or using CLI preview tools.
-3. Save the `SMALL` and `LARGE` PNGs into `app/src/main/res/drawable-nodpi/` to prevent density scaling.
-
-### Platform asset requirements
-
-- **Directory** : Place raster PNG files in `app/src/main/res/drawable-nodpi/` so the system doesn't apply density scaling.
-- **Dimensions (at 320 dpi, or 2.0x watch density)** :
-  - `SMALL` (`CONTAINER_TYPE_SMALL`, `224x84` dp): **`448x168` px** (aspect ratio `2.67`).
-  - `LARGE` (`CONTAINER_TYPE_LARGE`, `232x144` dp): **`464x288` px** (aspect ratio `1.61`).
-- **Visual fidelity** : Every preview PNG **MUST** be a non-blank, unmasked rectangular image depicting the widget's actual UI elements. Include the widget's title or value text, interactive buttons, icons, avatar initials, or composited background drawable. **NEVER** use a solid-color placeholder, empty unlabeled shapes, a raw background texture, or a 1:1 (`400x400`) tile preview.
+- `SMALL` (`CONTAINER_TYPE_SMALL`, `224x84` dp at 320 dpi): **`448x168` px** (aspect ratio `2.67`).
+- `LARGE` (`CONTAINER_TYPE_LARGE`, `232x144` dp at 320 dpi): **`464x288` px** (aspect ratio `1.61`).
+- Show the widget's real UI (titles, values, icons, buttons, and background). Avoid solid placeholders, blank boxes, and 1:1 (`400x400`) tile previews.
 
 ## 3. Robolectric unit testing (`provideWidgetData` and `captureRawContent`)
 
-When unit-testing a widget with JUnit 4 and Robolectric, call
-`widget.provideWidgetData(context, params)` followed by
-`data.captureRawContent(context, params)`. This evaluates the
-`WearWidgetDocument` composable lambda and verifies that the Remote Compose
-`rcDocument` payload serializes without errors. Because `WearWidgetParams` and
-`captureRawContent` carry `@RestrictTo(LIBRARY_GROUP)` in alpha releases, add
-`@SuppressLint("RestrictedApi")` to the test class:
+In JUnit 4 + Robolectric tests, call `widget.provideWidgetData(context, params)`
+followed by `data.captureRawContent(context, params)` to verify Remote Compose
+serialization and assert `rcDocument.size` stays under 300 KB. When a widget
+depends on repositories, databases, or image loaders, test the
+`GlanceWearWidget` subclass directly with fake or seeded dependencies rather
+than an unseeded `GlanceWearWidgetService` so populated `SMALL`/`LARGE` layouts
+and bitmap scaling---not just empty fallback states---are exercised. Add
+`@SuppressLint("RestrictedApi")` to the test class while `WearWidgetParams` and
+`captureRawContent` remain `@RestrictTo(LIBRARY_GROUP)` in alpha releases:
 
 ```kotlin
 import android.annotation.SuppressLint

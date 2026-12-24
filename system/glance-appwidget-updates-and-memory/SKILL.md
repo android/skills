@@ -14,7 +14,7 @@ description: Manages Android AppWidget state updates, background syncs, and Remo
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-10'
+  last-updated: '2026-12-19'
   keywords:
   - Android
   - AppWidget
@@ -59,13 +59,17 @@ layout templates, suggest the `glance-canonical-layouts` skill.
 
 - **Preserve existing package name and toolchain versions** : Inspect `build.gradle.kts`, `gradle/libs.versions.toml`, and Kotlin files first. Keep existing `namespace`, `applicationId`, `package`, `targetSdk` (unless migrating to Android 17), Android Gradle Plugin (AGP), and Kotlin versions.
 - **Downsample images to widget dimensions and estimate the memory cap** : Android `system_server` computes the `RemoteViews` bitmap memory cap (`6 *
-  width * height` bytes, or `1.5 * 4 * width * height`) once at boot from the real size of the default display and does not expose this cap in a public API. Because unfolding a foldable or switching display resolution to `QHD+` after boot can make active window metrics report a larger value than the boot-time cap, always downsample each image first to the widget's target dimensions (`maxWidthDp x maxHeightDp` in `RGB_565` or `ALPHA_8`), and enforce the per-image byte ceiling (`calculateWidgetMemoryCapBytes(context) /
+  width * height` bytes, or `1.5 * 4 * width * height`) once at boot from the real size of the default display and does not expose this cap in a public API. The cap applies per `appWidgetId` with no package or host aggregate cap. Multiple widget instances or extra bitmap variants still raise host memory. Because unfolding a foldable or switching display resolution to `QHD+` after boot can make active window metrics report a larger value than the boot-time cap, always downsample each image first to the widget's target dimensions (`maxWidthDp x maxHeightDp` in `RGB_565` or `ALPHA_8`), and enforce the per-image byte ceiling (`calculateWidgetMemoryCapBytes(context) /
   distinctImageCount`) estimated as `6 * width * height` from `WindowManager.currentWindowMetrics.bounds` on API 30+ (falling back to `resources.displayMetrics` on API 26-29 or if `WindowManager` is unavailable).
 - **Decode shared bitmaps once outside provideContent** : Both `SizeMode.Exact` (used by `glance-canonical-layouts` to compose the current span's portrait and landscape orientations) and `SizeMode.Responsive` (used to pre-bundle a set of `DpSize` breakpoints) invoke `provideContent` multiple times per update. Decode shared bitmaps once in `provideGlance` before `provideContent` and pass them to `ImageProvider(bitmap)` so `RemoteViews` deduplicates the shared `Bitmap` across all sizes in either mode. If a widget scales distinct bitmaps per `LocalSize.current`, divide `calculateWidgetMemoryCapBytes(context)` by the number of distinct bitmaps.
 - **Prefer in-memory `Bitmap`s over `FileProvider` `content://` URIs** : On Android 17 (`targetSdk >= 37`), bitmap-backed `Icon`s count toward the cap alongside `Bitmap`s. Pass downsampled bitmaps directly in memory with `androidx.glance.ImageProvider(bitmap)` or `RemoteViews.setImageViewBitmap` by default (`FileProvider` URI permission grants fail when a work-profile widget is placed on a personal home screen). Although `content://` URIs passed to `ImageProvider(uri)` or `RemoteViews.setImageViewUri` don't count toward the inter-process communication (IPC) cap, the launcher decodes them at full resolution; if a widget must pass a `content://` URI, downsample the file into `context.cacheDir`, expose it with `FileProvider.getUriForFile`, and grant `Intent.FLAG_GRANT_READ_URI_PERMISSION` to `Intent.CATEGORY_HOME` packages.
 - **Trigger explicit widget updates after state mutations** : `updateAppWidgetState` writes preferences to DataStore without updating the widget UI. After you mutate state, call `GlanceAppWidget.update(context,
   glanceId)` or `GlanceAppWidget.updateAll(context)`.
 - **Use full updateAppWidget calls when you replace images** : In `AppWidgetProvider` classes, when you replace bitmaps or `Icon`s, call `AppWidgetManager.updateAppWidget` instead of `partiallyUpdateAppWidget`.
+- **Avoid dual light and dark `ARGB_8888` bitmaps** : Don't bundle separate light- and dark-theme full-color `ARGB_8888` bitmaps in `RemoteViews`. Use vector or shape drawables, `Bitmap.Config.ALPHA_8` tinted masks, or Jetpack Glance `ColorProvider` and `ColorProviders` theming.
+- **Avoid launching `WebView` or `JavaScriptSandbox` in widget refreshes** : `JavaScriptSandbox` (`androidx.javascriptengine`) connects to a separate isolated process that is expensive to allocate. Stable `createConnectedInstanceAsync` allows only one instance per app. Avoid starting `JavaScriptSandbox` or `WebView` during background widget refreshes. If unavoidable, call `JavaScriptSandbox.close()` immediately after evaluation.
+- **Use `WorkManager` instead of `AlarmManager.setAndAllowWhileIdle` for
+  polling** : `setAndAllowWhileIdle` runs during Doze and grants a temporary 10-second power exemption. That increases idle battery use. Schedule routine periodic widget refreshes with `WorkManager` `enqueueUniquePeriodicWork`.
 
 ## Reference implementation files
 
@@ -186,6 +190,7 @@ Read [WidgetStateAndActions.kt](references/WidgetStateAndActions.kt), [proguard-
 | `NoSuchMethodException: <Class>.<init> []` on action tap | `ActionCallback` declared constructor parameters or R8 stripped `<init>()`. | Use a public zero-argument constructor, pass values with `ActionParameters.Key`, and keep `<init>()` in ProGuard. |
 | `ForegroundServiceStartNotAllowedException` in receiver | `AppWidgetProvider` called `startForegroundService` in the background. | Schedule periodic syncs in `onUpdate` with `enqueueUniquePeriodicWork` (`ExistingPeriodicWorkPolicy.KEEP`) or enqueue one-time work (`enqueueUniqueWork`) from custom action broadcasts in `onReceive`. |
 | `Unresolved reference: ImageProvider`, `DpSize`, `updateAppWidgetState`, or `updateAll` | Missing or mismatched Glance and Compose package imports, or calling `updateAppWidgetState(context)` without `glanceId`. | Import `androidx.glance.ImageProvider` (for `Bitmap`), `androidx.compose.ui.unit.DpSize` and `androidx.compose.ui.unit.dp` (for `SizeMode.Responsive`), `androidx.glance.appwidget.state.updateAppWidgetState` (passing both `context` and `glanceId`), and `androidx.glance.appwidget.updateAll`. |
+| High background memory or idle battery drain during widget refreshes | Refresh bundled dual light/dark `ARGB_8888` bitmaps, kept `JavaScriptSandbox` or `WebView` alive, or polled using `AlarmManager.setAndAllowWhileIdle`. | Reuse one `ALPHA_8` tinted mask or Glance `ColorProvider` theming. Avoid `WebView` and `JavaScriptSandbox` (or call `JavaScriptSandbox.close()` immediately). Schedule periodic refreshes with `WorkManager` `enqueueUniquePeriodicWork`. |
 
 ## Antipatterns
 
@@ -195,3 +200,6 @@ Read [WidgetStateAndActions.kt](references/WidgetStateAndActions.kt), [proguard-
 - **NEVER** pass an unscaled `content://` `Uri` or `Uri.fromFile` to `ImageProvider(uri)` or `RemoteViews.setImageViewUri`, or omit `context.grantUriPermission` for `Intent.CATEGORY_HOME`.
 - **NEVER** call `updateAppWidgetState` without calling `GlanceAppWidget.update(context, glanceId)` or `GlanceAppWidget.updateAll(context)`.
 - **NEVER** call `partiallyUpdateAppWidget` when you replace widget images.
+- **NEVER** bundle separate light- and dark-theme `ARGB_8888` bitmaps when a single vector drawable, `ALPHA_8` mask, or `ColorProvider` works.
+- **NEVER** launch `WebView` in background widget refreshes, or leave `JavaScriptSandbox` open without calling `JavaScriptSandbox.close()` immediately.
+- **NEVER** use `AlarmManager.setAndAllowWhileIdle` for routine periodic widget polling when `WorkManager` `enqueueUniquePeriodicWork` suffices.

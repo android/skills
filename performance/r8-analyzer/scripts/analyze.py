@@ -1,8 +1,21 @@
-"""Analyzes R8 keep rule radius JSON output and computes optimization scores."""
+"""Analyzes R8's keep rule radius report and computes optimization scores.
 
-import json
+python3 analyze.py [report.pb | folder] [output.md] [--with-unused]
+
+Reads the report (a .pb file, or the newest .pb in a folder) and writes
+analysis_result.md: the scores, keep rule impacts, subsumed rules and identical
+rules, laid out for the report. --with-unused adds the rules that keep nothing.
+"""
+
+import argparse
+import collections
+import glob
 import os
+import re
 import sys
+from google.protobuf import json_format
+from google.protobuf import message
+import keep_radius_pb2
 
 
 def rule_origin(origin, file_origins, maven_coordinates):
@@ -67,18 +80,363 @@ def describe_rule(entry, file_origins, maven_coordinates):
   }
 
 
-def analyze(json_path, output_dir=None):
-  """Computes R8 optimization scores and rule impacts from keep radius JSON."""
-  if os.path.isdir(json_path):
-    json_path = os.path.join(json_path, 'keepruleradius.json')
-  if output_dir is None:
-    output_dir = os.path.dirname(json_path) or 'tmp/keepradius'
+_CONSUMER_COPY = re.compile(r'(.+?)/build/intermediates/consumer_proguard_dir/')
+
+
+def _collapse(text):
+  return ' '.join(str(text or '').split())
+
+
+def module_file(path, line, rule_text):
+  """Returns the (file, line) to edit for a library module's consumer rule.
+
+  R8 records a library module's consumer rules under their build copy
+  (<module>/build/intermediates/consumer_proguard_dir/.../libN/proguard.txt).
+  Cite the module's own file that has the rule's first line, at the match
+  closest to the recorded line. Keeps the copy when no single file matches.
+  """
+  m = _CONSUMER_COPY.match((path or '').replace(os.sep, '/'))
+  if not m or not os.path.isdir(m.group(1)):
+    return path, line
+  module = m.group(1)
+  first = next(
+      (_collapse(l) for l in str(rule_text or '').splitlines() if l.strip()),
+      '',
+  )
+  matches = []
+  for name in sorted(os.listdir(module)):
+    candidate = os.path.join(module, name)
+    if not name.endswith(('.pro', '.txt', '.cfg')):
+      continue
+    try:
+      with open(candidate, encoding='utf-8', errors='replace') as f:
+        lines = f.read().splitlines()
+    except OSError:
+      continue
+    hits = [i + 1 for i, l in enumerate(lines) if first and _collapse(l) == first]
+    if hits:
+      matches.append(
+          (f'{module}/{name}', min(hits, key=lambda n: abs(n - (line or n))))
+      )
+  return matches[0] if len(matches) == 1 else (path, line)
+
+
+def _short_path(path):
+  """A recorded path without machine-specific prefixes.
+
+  Gradle-cache paths keep the part after `transformed/` (the library's own
+  file). Elsewhere, even inside text such as AGP's "(extracted file: ...)",
+  the project root is dropped and the home folder becomes `~`.
+  """
+  path = (path or '').replace(os.sep, '/')
+  if '/transformed/' in path:
+    return path.split('/transformed/', 1)[1]
+  root = os.getcwd().replace(os.sep, '/').rstrip('/') + '/'
+  home = os.path.expanduser('~').replace(os.sep, '/').rstrip('/') + '/'
+  return path.replace(root, '').replace(home, '~/')
+
+
+def _location(path, line):
+  return f'{path}:{line}' if path and line else path
+
+
+def _source(rule):
+  """Where a rule comes from, as the report cites it, plus where R8 recorded it.
+
+  A rule in the app's own files gives the file to edit (`file:line`); for a
+  library module's consumer rule that's the module's file, followed by the
+  build copy R8 recorded. Any other rule gives the library, AGP defaults or
+  build-generated rules, followed by the file R8 recorded.
+  """
+  origin = rule.get('origin') or {}
+  recorded = _location(_short_path(origin.get('file')), origin.get('line'))
+  if rule.get('in_app_files'):
+    path, line = module_file(
+        origin.get('file', ''), origin.get('line'), rule.get('source')
+    )
+    edit = _location(_short_path(path), line)
+    if not edit:
+      return 'unknown'
+    if edit == recorded:
+      return f'`{edit}`'
+    return f'`{edit}` (recorded at `{recorded}`)'
+  where = _short_path(rule.get('from')) or 'unknown'
+  return f'{where} (`{recorded}`)' if recorded else where
+
+
+def _cell(text):
+  """A rule as one table cell: never cut, since the report quotes it."""
+  return '`' + _collapse(text).replace('|', '\\|') + '`'
+
+
+def _yes(flag):
+  return 'yes' if flag else 'no'
+
+
+def _java_name(descriptor):
+  """'Lcom/a/B$C;' -> 'com.a.B$C'."""
+  if descriptor.startswith('L') and descriptor.endswith(';'):
+    return descriptor[1:-1].replace('/', '.')
+  return descriptor
+
+
+_ALL_CLASSES_UP_TO = 30  # list every kept class when a rule keeps this many
+
+
+def _kept_classes_cell(descriptors):
+  """The classes a rule keeps, grouped by package, for the report's summary.
+
+  Every class when there are few; otherwise two per package for the five
+  packages with the most kept classes, preferring top-level classes.
+  """
+  by_package = collections.defaultdict(list)
+  for descriptor in descriptors:
+    package, _, name = _java_name(descriptor).rpartition('.')
+    by_package[package or '(default package)'].append(name)
+  if not by_package:
+    return '-'
+
+  def group(package, names):
+    return f'`{package}`: ' + ', '.join(f'`{n}`' for n in names)
+
+  if len(descriptors) <= _ALL_CLASSES_UP_TO:
+    return '; '.join(group(p, sorted(n)) for p, n in sorted(by_package.items()))
+  largest = sorted(by_package.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:5]
+  picks = [
+      (p, sorted(n, key=lambda x: ('$' in x, len(x), x))[:2]) for p, n in largest
+  ]
+  shown = sum(len(n) for _, n in picks)
+  return (
+      'e.g. ' + '; '.join(group(p, n) for p, n in picks)
+      + f' (and {len(descriptors) - shown:,} more)'
+  )
+
+
+def _negated(source):
+  """True if a rule's class names use the ! inversion operator.
+
+  `-keep class !com.example.** { *; }` matches every other class in the app
+  and its libraries. Negated member modifiers such as `!static` don't count.
+  """
+  for line in str(source or '').splitlines():
+    spec = line.split('{', 1)[0]
+    m = re.search(r'\b(?:class|interface|enum)\s+(.*)', spec)
+    if m:
+      names = re.split(r'\s+(?:extends|implements)\s+', m.group(1))[0]
+      if any(n.strip().startswith('!') for n in names.split(',')):
+        return True
+  return False
+
+
+_RULE_COLUMNS = (
+    'ID', 'Rule', 'Keeps', 'Classes', 'Fields', 'Methods', 'Source',
+    'Editable', 'Package-wide', 'Kept packages', 'Kept classes',
+    'Subsumed by', 'Identical to',
+)
+_RULE_ALIGN = ('---:', '---', '---:', '---:', '---:', '---:') + ('---',) * 7
+
+
+def render_markdown(data, d, rules, class_id_to_name, unused_rules, with_unused):
+  """Returns analysis_result.md: every value in analysis_data, as tables.
+
+  Laid out like the report. Besides those values, it adds R8's package-wide
+  tag, the packages and classes each rule keeps, the negated rules, the module
+  file to edit for a library module's consumer rules and, with with_unused,
+  the rules in the project's files that keep nothing.
+  """
+  rows = {r.get('id'): r for r in d.get('keep_rule_blast_radius_table', [])}
+  rule_ids = {id(v): k for k, v in rules.items()}
+  bi = d.get('build_info', {})
+  live = [int(bi.get(f'live_{k}_count', 0)) for k in ('class', 'field', 'method')]
+
+  def kept_packages(rule_id, n=3):
+    radius = rows.get(rule_id, {}).get('blast_radius', {})
+    count = collections.Counter(
+        _java_name(class_id_to_name.get(i, '?')).rpartition('.')[0]
+        or '(default package)'
+        for i in radius.get('class_blast_radius', [])
+    )
+    return ', '.join(f'`{p}` ({c:,})' for p, c in count.most_common(n)) or '-'
+
+  def ref(rule_id, rule):
+    """Another rule in a cell: its text, ID and source."""
+    rid = rule_id if rule_id is not None else rule_ids.get(id(rule))
+    label = f'ID {rid}; ' if rid is not None else ''
+    return f'{_cell(rule.get("source"))} ({label}{_source(rule)})'
+
+  def rule_row(r):
+    tags = rows.get(r['id'], {}).get('tags', [])
+    subsumed_by = '; '.join(
+        ref(i, x)
+        for i, x in zip(r.get('subsumed_by', []), r.get('subsumed_by_rules', []))
+    )
+    identical_to = '; '.join(ref(None, x) for x in r.get('identical_to', []))
+    cells = (
+        str(r['id']), _cell(r['source']), f'{r["impact"]:,} ({r["impact_pct"]})',
+        f'{r["classes"]:,}', f'{r["fields"]:,}', f'{r["methods"]:,}',
+        _source(r), _yes(r['in_app_files']), _yes('PACKAGE_WIDE' in tags),
+        kept_packages(r['id']), _kept_classes_cell(r.get('kept_classes', [])),
+        subsumed_by or '-', identical_to or '-',
+    )
+    return '| ' + ' | '.join(cells) + ' |'
+
+  def section(title, rule_list, intro):
+    lines = ['', f'## {title}', '']
+    if not rule_list:
+      return lines + ['None.']
+    return lines + [
+        intro,
+        '',
+        '| ' + ' | '.join(_RULE_COLUMNS) + ' |',
+        '| ' + ' | '.join(_RULE_ALIGN) + ' |',
+    ] + [rule_row(r) for r in rule_list]
+
+  s = data['scores']
+  out = [
+      '# R8 Configuration Analyzer results',
+      '',
+      f'{len(rows):,} keep rules and {len(data["globals"])} global rules.'
+      f' After R8, {live[0]:,} classes, {live[1]:,} fields and {live[2]:,}'
+      f' methods are live; percentages are of those {sum(live):,} items.'
+      ' **Keeps** counts the classes, fields and methods a rule keeps.',
+      '',
+      '**Editable** means the rule is in the project\'s own files. Other'
+      ' rules come from a library, AGP defaults or the build, and can\'t be'
+      ' changed in this project. **Source** gives the file to edit, or the'
+      ' library, followed by where R8 recorded the rule when that differs.'
+      ' **Kept classes** lists every class a rule keeps when there are'
+      f' {_ALL_CLASSES_UP_TO} or fewer, grouped by package, and otherwise'
+      ' examples from its largest packages.',
+      '',
+      '## Scores',
+      '',
+      '| Score | Value | Share of live code R8 can... |',
+      '| --- | ---: | --- |',
+      f'| Optimization | {s["optimization"]} | optimize (inline, merge) |',
+      f'| Shrinking | {s["shrinking"]} | remove when unused |',
+      f'| Obfuscation | {s["obfuscation"]} | rename |',
+      '',
+      '## Global rules',
+      '',
+  ]
+  if data['globals']:
+    out += ['| Rule | Source | Editable |', '| --- | --- | --- |']
+    out += [
+        f'| {_cell(g["source"])} | {_source(g)} | {_yes(g["in_app_files"])} |'
+        for g in data['globals']
+    ]
+  else:
+    out.append('None.')
+
+  out += ['', '## Negated rules', '']
+  if data['negated_rules']:
+    out += [
+        'Rules whose class names use the `!` inversion operator. For example,'
+        ' `-keep class !com.example.** { *; }` matches every other class in'
+        ' the app and its libraries.',
+        '',
+        '| ID | Rule | Keeps | Source | Editable |',
+        '| ---: | --- | ---: | --- | --- |',
+    ]
+    out += [
+        f'| {r["id"]} | {_cell(r["source"])} | {r["keeps"]:,} | {_source(r)}'
+        f' | {_yes(r["in_app_files"])} |'
+        for r in data['negated_rules']
+    ]
+  else:
+    out.append('None.')
+
+  top = data['top_impact_rules']
+  subsumed = data['subsumed_rules']
+  sub_app = [r for r in subsumed if r['in_app_files']]
+  sub_other = [r for r in subsumed if not r['in_app_files']]
+  out += section(
+      f'Keep rules that keep the most ({len(top)}, none of them subsumed)',
+      top,
+      'Sorted by **Keeps**.',
+  )
+  out += section(
+      f'Other rules in the project\'s files ({len(data["other_app_rules"])})',
+      data['other_app_rules'],
+      'Rules in the project\'s own files that keep something, aren\'t subsumed'
+      ' and aren\'t in the table above. Sorted by **Keeps**.',
+  )
+  out += section(
+      f'Subsumed rules in the project\'s files ({len(sub_app)} of'
+      f' {len(subsumed)})',
+      sub_app,
+      'Each is fully covered by the rules in **Subsumed by**. These are the'
+      ' subsumed rules the report lists.',
+  )
+  out += section(
+      'Subsumed rules from libraries, AGP defaults or the build'
+      f' ({len(sub_other)} of {len(subsumed)})',
+      sub_other,
+      'Listed so that nothing in the analysis is left out. They can\'t be'
+      ' edited in this project, so the report leaves them out.',
+  )
+  out += section(
+      f'Identical rules ({len(data["identical_rules"])})',
+      data['identical_rules'],
+      'Each keeps exactly the same items as the rules in **Identical to**.',
+  )
+
+  if with_unused:
+    unused_app = [r for r in unused_rules if r['in_app_files']]
+    out += [
+        '',
+        f'## Rules that keep nothing ({len(unused_rules):,};'
+        f' {len(unused_app):,} in the project\'s files)',
+        '',
+    ]
+    if unused_app:
+      out += [
+          'A rule in the project\'s files that keeps nothing is stale, or has'
+          ' a typo.',
+          '',
+          '| ID | Rule | Source |',
+          '| ---: | --- | --- |',
+      ]
+      out += [
+          f'| {rule_ids.get(id(r), "-")} | {_cell(r["source"])} | {_source(r)} |'
+          for r in unused_app
+      ]
+    else:
+      out.append('None in the project\'s files.')
+  return '\n'.join(out) + '\n'
+
+
+def _load_report(report_path):
+  """Reads R8's keep radius report (.pb) into the dict the analysis uses."""
+  if os.path.isdir(report_path):
+    pb_files = glob.glob(os.path.join(report_path, '*.pb'))
+    if not pb_files:
+      print(f'Error: No .pb files found in {report_path}', file=sys.stderr)
+      sys.exit(1)
+    report_path = max(pb_files, key=os.path.getmtime)
+  report = keep_radius_pb2.BlastRadiusContainer()
   try:
-    with open(json_path, 'r', encoding='utf-8') as f:
-      d = json.load(f)
-  except (OSError, ValueError, TypeError) as e:
-    print(f'Error loading JSON: {e}', file=sys.stderr)
+    with open(report_path, 'rb') as f:
+      report.ParseFromString(f.read())
+  except (OSError, message.DecodeError) as e:
+    print(f'Error reading {report_path}: {e}', file=sys.stderr)
     sys.exit(1)
+  return json_format.MessageToDict(
+      report,
+      always_print_fields_with_no_presence=True,
+      preserving_proto_field_name=True,
+  )
+
+
+def analyze(report_path, output_path=None, with_unused=False):
+  """Computes R8 optimization scores and rule impacts from the report."""
+  if output_path is None:
+    output_path = (
+        'tmp/r8analysis/analysis_result.md'
+        if 'r8analysis' in report_path
+        else 'tmp/keepradius/analysis_result.md'
+    )
+  d = _load_report(report_path)
 
   c_map = {
       c.get('id'): set(c.get('constraints', []))
@@ -145,6 +503,7 @@ def analyze(json_path, output_dir=None):
   }
 
   processed = []
+  unused_rules = []
   type_map = {
       t.get('id'): t.get('java_descriptor', '')
       for t in d.get('type_reference_table', [])
@@ -164,12 +523,9 @@ def analyze(json_path, output_dir=None):
     c, f, m = len(c_list), len(f_list), len(m_list)
     impact = c + f + m
     if impact == 0:
+      unused_rules.append(rules[r.get('id')])
       continue
     impact_pct = (impact / denom * 100) if denom > 0 else 0.0
-
-    example_classes = [
-        class_id_to_name.get(cid, f'Class#{cid}') for cid in c_list[:5]
-    ]
 
     processed.append({
         'id': r.get('id'),
@@ -179,7 +535,9 @@ def analyze(json_path, output_dir=None):
         'classes': c,
         'fields': f,
         'methods': m,
-        'example_classes': example_classes,
+        'kept_classes': [
+            class_id_to_name.get(cid, f'Class#{cid}') for cid in c_list
+        ],
         'subsumed_by': list(br.get('subsumed_by', [])),
     })
 
@@ -213,7 +571,9 @@ def analyze(json_path, output_dir=None):
   identical_ids = {r['id'] for r in identical_rules}
 
   candidates = [r for r in processed if r['id'] not in identical_ids]
-  top_rules = [r for r in candidates if not r['subsumed_by']][:10]
+  not_subsumed = [r for r in candidates if not r['subsumed_by']]
+  top_rules = not_subsumed[:10]
+  other_app_rules = [r for r in not_subsumed[10:] if r['in_app_files']]
   subsumed_rules = [r for r in candidates if r['subsumed_by']]
 
   for r in subsumed_rules + identical_rules:
@@ -226,6 +586,17 @@ def analyze(json_path, output_dir=None):
       describe_rule(g, file_origins, maven_coordinates)
       for g in d.get('global_keep_rule_blast_radius_table', [])
   ]
+  negated_rules = []
+  for r in d.get('keep_rule_blast_radius_table', []):
+    if _negated(r.get('source')):
+      br = r.get('blast_radius', {})
+      keeps = sum(len(br.get(k, [])) for k in (
+          'class_blast_radius', 'field_blast_radius', 'method_blast_radius'
+      ))
+      negated_rules.append(
+          {**rules[r.get('id')], 'id': r.get('id'), 'keeps': keeps}
+      )
+  negated_rules.sort(key=lambda x: -x['keeps'])
 
   analysis_data = {
       'scores': {
@@ -234,39 +605,43 @@ def analyze(json_path, output_dir=None):
           'shrinking': f'{shr_score:.2f}%',
       },
       'globals': global_rules,
+      'negated_rules': negated_rules,
       'top_impact_rules': top_rules,
+      'other_app_rules': other_app_rules,
       'subsumed_rules': subsumed_rules,
       'identical_rules': identical_rules,
   }
 
-  os.makedirs(output_dir, exist_ok=True)
-  with open(
-      os.path.join(output_dir, 'analysis_result.txt'), 'w', encoding='utf-8'
-  ) as f:
-    f.write('\n'.join(result) + '\n\n' + json.dumps(analysis_data, indent=2))
-
-  print(f"Analysis written to {os.path.join(output_dir, 'analysis_result.txt')}")
+  os.makedirs(os.path.dirname(output_path) or '.', exist_ok=True)
+  with open(output_path, 'w', encoding='utf-8') as f:
+    f.write(
+        render_markdown(
+            analysis_data, d, rules, class_id_to_name, unused_rules,
+            with_unused,
+        )
+    )
+  print(f'Analysis written to {output_path}')
 
 
 def main():
   """Entry point for CLI execution."""
-  if len(sys.argv) > 1:
-    target_path = sys.argv[1]
-  else:
-    candidates = [
-        p
-        for p in (
-            'tmp/keepradius/keepruleradius.json',
-            'tmp/r8analysis/keepruleradius.json',
-        )
-        if os.path.isfile(p)
-    ]
-    target_path = (
-        max(candidates, key=os.path.getmtime)
-        if candidates
-        else 'tmp/keepradius/keepruleradius.json'
+  parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+  parser.add_argument(
+      'report', nargs='?', help='a .pb report, or a folder with .pb reports'
+  )
+  parser.add_argument('output', nargs='?', help='the Markdown file to write')
+  parser.add_argument('--with-unused', action='store_true')
+  args = parser.parse_args()
+  report_path = args.report
+  if not report_path:
+    candidates = glob.glob('app/build/reports/r8/*.pb') + glob.glob(
+        'tmp/r8analysis/*.pb'
     )
-  analyze(target_path)
+    if not candidates:
+      print('Error: No .pb file found', file=sys.stderr)
+      sys.exit(1)
+    report_path = max(candidates, key=os.path.getmtime)
+  analyze(report_path, args.output, with_unused=args.with_unused)
 
 
 if __name__ == '__main__':

@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
@@ -45,10 +44,11 @@ import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.wear.compose.ui.tooling.preview.WearPreviewSmallRound
 
 @Sampled
 @Composable
-@Preview
+@WearPreviewSmallRound
 fun AlertDialogWithConfirmAndDismissSample() {
     var showDialog by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
@@ -93,7 +93,7 @@ fun AlertDialogWithConfirmAndDismissSample() {
     }
 }
 
-@Preview
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun AlertDialogWithConfirmAndDismissGestureDisabledSample() {
@@ -138,7 +138,7 @@ fun AlertDialogWithConfirmAndDismissGestureDisabledSample() {
     )
 }
 
-@Preview
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun AlertDialogWithConfirmAndDismissTransformingContentSample() {
@@ -207,7 +207,7 @@ fun AlertDialogWithConfirmAndDismissTransformingContentSample() {
     }
 }
 
-@Preview
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun AlertDialogWithEdgeButtonSample() {
@@ -245,7 +245,7 @@ fun AlertDialogWithEdgeButtonSample() {
     )
 }
 
-@Preview
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun AlertDialogWithEdgeButtonTransformingContentSample() {
@@ -284,7 +284,7 @@ fun AlertDialogWithEdgeButtonTransformingContentSample() {
     )
 }
 
-@Preview
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun AlertDialogWithEdgeButtonOneHandedGestureSample() {
@@ -324,7 +324,7 @@ fun AlertDialogWithEdgeButtonOneHandedGestureSample() {
     )
 }
 
-@Preview
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun AlertDialogWithContentGroupsSample() {
@@ -389,7 +389,7 @@ fun AlertDialogWithContentGroupsSample() {
     }
 }
 
-@Preview
+@WearPreviewSmallRound
 @Sampled
 @Composable
 fun AlertDialogWithContentGroupsTransformingContentSample() {

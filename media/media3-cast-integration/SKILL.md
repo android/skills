@@ -8,7 +8,7 @@ description: Implements Google Cast support in Android apps using Jetpack Media3
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-15'
+  last-updated: '2026-12-23'
   keywords:
   - Media3
   - Cast
@@ -48,7 +48,7 @@ To complete this step, you **MUST** ensure the following:
   1.9.0 or higher.
 
   ```kotlin
-  implementation("androidx.media3:media3-cast:1.11.1")
+  implementation("androidx.media3:media3-cast:1.11.2")
   ```
 - Ensure required Media3 dependencies are present:
 
